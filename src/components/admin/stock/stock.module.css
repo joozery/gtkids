@@ -1,0 +1,370 @@
+/* ── สรุป ─────────────────────────────── */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.stat {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--gray-a4);
+  border-radius: var(--radius-4);
+  background: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.stat:hover {
+  border-color: var(--gray-a7);
+}
+.stat[data-active="true"] {
+  border-color: var(--brand-800);
+  box-shadow: 0 0 0 1px var(--brand-800);
+}
+.stat:focus-visible {
+  outline: 2px solid var(--brand-800);
+  outline-offset: 2px;
+}
+.statIcon {
+  display: inline-grid;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--brand-50);
+  color: var(--brand-800);
+}
+.stat[data-tone="amber"] .statIcon {
+  background: var(--amber-a3);
+  color: var(--amber-11);
+}
+.stat[data-tone="red"] .statIcon {
+  background: var(--red-a3);
+  color: var(--red-11);
+}
+.statBody {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.statLabel {
+  color: var(--gray-11);
+  font-size: 13px;
+}
+.statValue {
+  color: var(--gray-12);
+  font-size: 24px;
+  font-weight: 800;
+}
+.statSub {
+  color: var(--gray-10);
+  font-size: 12px;
+}
+.statHint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--radius-4);
+  background: var(--brand-50);
+  color: var(--brand-900);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* ── แถบค้นหา ─────────────────────────── */
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 -4px 12px;
+  padding: 8px 4px;
+  background: var(--gray-2);
+}
+@media (max-width: 1023px) {
+  .toolbar {
+    top: 56px; /* ใต้แถบบนมือถือ */
+  }
+}
+.search {
+  flex: 1 1 260px;
+  max-width: 420px;
+}
+.clear {
+  display: inline-flex;
+  padding: 2px;
+  border: 0;
+  background: none;
+  color: var(--gray-10);
+  cursor: pointer;
+}
+
+/* ── การ์ดสินค้า ──────────────────────── */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 72px;
+}
+.card {
+  overflow: hidden;
+  border: 1px solid var(--gray-a4);
+  border-radius: var(--radius-4);
+  background: #fff;
+}
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--gray-a3);
+  background: var(--gray-a2);
+}
+.thumb {
+  position: relative;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: var(--radius-2);
+  background: var(--brand-50);
+}
+.thumb img {
+  object-fit: contain;
+}
+.cardTitle {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.cardTitle a {
+  overflow: hidden;
+  color: var(--gray-12);
+  font-weight: 600;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cardTitle a:hover {
+  color: var(--brand-800);
+  text-decoration: underline;
+}
+.cardTitle small,
+.cardTotal small {
+  color: var(--gray-10);
+  font-size: 12px;
+}
+.cardTotal {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.2;
+}
+.cardTotal b {
+  font-size: 18px;
+}
+
+/* ── แถว SKU ─────────────────────────── */
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(160px, 1.4fr) 80px minmax(120px, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+}
+.row + .row {
+  border-top: 1px solid var(--gray-a3);
+}
+.row:hover {
+  background: var(--gray-a2);
+}
+.row[data-inactive] {
+  opacity: 0.5;
+}
+.variant {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.size {
+  display: inline-grid;
+  flex-shrink: 0;
+  min-width: 40px;
+  height: 32px;
+  padding: 0 6px;
+  place-items: center;
+  border-radius: var(--radius-2);
+  background: var(--brand-50);
+  color: var(--brand-800);
+  font-size: 13px;
+  font-weight: 700;
+}
+.variantText {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.sku {
+  overflow: hidden;
+  color: var(--gray-10);
+  font-family: var(--code-font-family);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.price {
+  color: var(--gray-11);
+  font-size: 13px;
+  text-align: right;
+}
+.level {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.levelTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.levelTop small {
+  color: var(--gray-10);
+  font-size: 11px;
+}
+.bar {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--gray-a3);
+}
+.bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--green-9);
+  transition: width 0.2s;
+}
+.row[data-level="low"] .bar span {
+  background: var(--amber-9);
+}
+.row[data-level="out"] .bar span {
+  background: var(--red-9);
+}
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px;
+  border: 1px solid var(--gray-a4);
+  border-radius: var(--radius-3);
+}
+.qty {
+  min-width: 36px;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.row[data-level="out"] .qty {
+  color: var(--red-11);
+}
+.row[data-level="low"] .qty {
+  color: var(--amber-11);
+}
+
+/* มือถือ: 2 บรรทัดต่อ SKU */
+@media (max-width: 720px) {
+  .row {
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas:
+      "check variant stepper"
+      ". level history";
+    row-gap: 8px;
+  }
+  .row > :nth-child(1) {
+    grid-area: check;
+  }
+  .variant {
+    grid-area: variant;
+  }
+  .price {
+    display: none;
+  }
+  .level {
+    grid-area: level;
+  }
+  .stepper {
+    grid-area: stepper;
+  }
+  .row > :last-child {
+    grid-area: history;
+    justify-self: end;
+  }
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 48px 16px;
+  border: 1px dashed var(--gray-a6);
+  border-radius: var(--radius-4);
+  color: var(--gray-11);
+  text-align: center;
+}
+
+/* แถบเลือก SKU ด้านล่าง */
+.selectionBar {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 16px;
+  border-radius: 999px;
+  background: var(--gray-12);
+  color: #fff;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.2);
+  transform: translateX(-50%);
+}
+@media (min-width: 1024px) {
+  .selectionBar {
+    left: calc(50% + var(--sidebar-w, 248px) / 2);
+  }
+}
+.clearSel {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: rgb(255 255 255 / 0.8);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.clearSel:hover {
+  background: rgb(255 255 255 / 0.12);
+  color: #fff;
+}

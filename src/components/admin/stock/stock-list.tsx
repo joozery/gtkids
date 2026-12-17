@@ -2,125 +2,172 @@
 
 import NextLink from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
-import { Badge, Box, Button, Card, Checkbox, Flex, Switch, Table, Text, TextField } from "@radix-ui/themes";
-import { QrCode, ScanLine, Search } from "lucide-react";
-import { formatPrice } from "@/lib/format";
+import { useMemo, useState } from "react";
+import { Button, Callout, Flex, SegmentedControl, Skeleton, Text, TextField } from "@radix-ui/themes";
+import { PackageSearch, QrCode, ScanLine, Search, X } from "lucide-react";
 import { useAdmin } from "../use-admin";
 import { AdminPageHeader } from "../page-header";
 import { AdjustDialog } from "./adjust-dialog";
+import { ProductStockCard } from "./product-stock-card";
+import { StockStats } from "./stock-stats";
+import { groupByProduct, levelOf, matches, type StockFilter } from "./stock-utils";
 import type { StockItem } from "./types";
+import styles from "./stock.module.css";
 
 export function StockList() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const low = params.get("low") === "1";
-  const q = params.get("q") ?? "";
-  const [search, setSearch] = useState(q);
+  // ?low=1 จากแดชบอร์ด = ตัวกรอง "ต้องเติม"
+  const filter: StockFilter = params.get("low") === "1" ? "low" : ((params.get("f") as StockFilter) ?? "all");
+  const [q, setQ] = useState(params.get("q") ?? "");
   const [editing, setEditing] = useState<StockItem | null>(null);
-  const [selected, setSelected] = useState<string[]>([]);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [error, setError] = useState<string>();
 
-  const qs = new URLSearchParams();
-  if (low) qs.set("low", "1");
-  if (q) qs.set("q", q);
-  const { data, mutate } = useAdmin<{ items: StockItem[] }>(`/stock?${qs}`, { keepPreviousData: true });
+  // โหลดทั้งหมดครั้งเดียว แล้วกรอง/ค้นหาในเครื่อง (ร้านเล็ก ตอบสนองทันที)
+  const { data, mutate } = useAdmin<{ items: StockItem[] }>("/stock", { refreshInterval: 60_000 });
+  const items = useMemo(() => data?.items ?? [], [data]);
 
-  const go = (next: Record<string, string | undefined>) => {
-    const sp = new URLSearchParams(params.toString());
-    for (const [k, v] of Object.entries(next)) {
-      if (v) sp.set(k, v);
-      else sp.delete(k);
+  const counts = useMemo(() => {
+    let low = 0;
+    let out = 0;
+    let units = 0;
+    for (const i of items) {
+      const l = levelOf(i);
+      if (l !== "ok") low++;
+      if (l === "out") out++;
+      units += Math.max(0, i.stock);
     }
-    router.replace(`${pathname}?${sp}`);
-  };
-  const toggle = (sku: string, on: boolean) => setSelected((s) => (on ? [...s, sku] : s.filter((x) => x !== sku)));
+    return { low, out, units };
+  }, [items]);
+
+  const groups = useMemo(() => {
+    const visible = items.filter((i) => {
+      const l = levelOf(i);
+      if (filter === "low" && l === "ok") return false;
+      if (filter === "out" && l !== "out") return false;
+      return matches(i, q.trim());
+    });
+    return groupByProduct(visible);
+  }, [items, filter, q]);
+
+  function setFilter(f: StockFilter) {
+    const sp = new URLSearchParams();
+    if (f !== "all") sp.set("f", f);
+    router.replace(sp.size ? `${pathname}?${sp}` : pathname, { scroll: false });
+  }
+
+  function select(skus: string[], on: boolean) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      for (const s of skus) {
+        if (on) next.add(s);
+        else next.delete(s);
+      }
+      return next;
+    });
+  }
+
+  function replaceItem(updated: StockItem) {
+    mutate((d) => d && { items: d.items.map((i) => (i.sku === updated.sku ? updated : i)) }, { revalidate: false });
+  }
+
+  const labelHref = `/admin/print/labels?skus=${encodeURIComponent([...selected].join(","))}`;
 
   return (
     <>
       <AdminPageHeader
         title="สต็อกสินค้า"
-        subtitle="สต็อกแยกตาม SKU (สี/ลาย/ไซส์) · ออเดอร์ที่ยังไม่ชำระจะจองสต็อกไว้แล้ว"
+        subtitle="จัดการจำนวนคงเหลือแยกตาม SKU (สี / ลาย / ไซส์)"
         actions={
           <>
-            <Button variant="soft" asChild><NextLink href="/admin/scan"><ScanLine size={16} /> สแกนเพิ่ม/ลด</NextLink></Button>
-            <Button variant="soft" disabled={!selected.length} asChild={selected.length > 0}>
-              {selected.length > 0 ? (
-                <a href={`/admin/print/labels?skus=${encodeURIComponent(selected.join(","))}`} target="_blank" rel="noopener noreferrer">
-                  <QrCode size={16} /> พิมพ์ป้าย QR ({selected.length})
-                </a>
-              ) : (
-                <span><QrCode size={16} /> พิมพ์ป้าย QR</span>
-              )}
+            <Button variant="soft" asChild>
+              <NextLink href="/admin/scan"><ScanLine size={16} /> สแกนรับเข้า/นำออก</NextLink>
+            </Button>
+            <Button variant="soft" asChild>
+              <NextLink href="/admin/products/new">+ เพิ่มสินค้า</NextLink>
             </Button>
           </>
         }
       />
 
-      <Flex gap="3" mb="3" align="center" wrap="wrap">
-        <form onSubmit={(e) => { e.preventDefault(); go({ q: search.trim() || undefined }); }} style={{ flex: "1 1 240px", maxWidth: 360 }}>
-          <TextField.Root placeholder="ค้นหา SKU / ชื่อสินค้า / สี" value={search} onChange={(e) => setSearch(e.target.value)}>
-            <TextField.Slot><Search size={14} /></TextField.Slot>
-          </TextField.Root>
-        </form>
-        <Text as="label" size="2">
-          <Flex gap="2" align="center"><Switch checked={low} onCheckedChange={(v) => go({ low: v ? "1" : undefined })} color="red" /> เฉพาะใกล้หมด</Flex>
-        </Text>
-      </Flex>
+      {data ? (
+        <StockStats skuCount={items.length} units={counts.units} low={counts.low} out={counts.out} filter={filter} onFilter={setFilter} />
+      ) : (
+        <Skeleton height="96px" mb="4" />
+      )}
 
-      <Card>
-        <Box style={{ overflowX: "auto" }}>
-          <Table.Root size="1">
-            <Table.Header>
-              <Table.Row>
-                <Table.ColumnHeaderCell width="32px">
-                  <Checkbox
-                    checked={!!data?.items.length && selected.length === data.items.length}
-                    onCheckedChange={(v) => setSelected(v ? data?.items.map((i) => i.sku) ?? [] : [])}
-                    aria-label="เลือกทั้งหมด"
-                  />
-                </Table.ColumnHeaderCell>
-                <Table.ColumnHeaderCell>สินค้า</Table.ColumnHeaderCell>
-                <Table.ColumnHeaderCell>SKU</Table.ColumnHeaderCell>
-                <Table.ColumnHeaderCell justify="end">ราคา</Table.ColumnHeaderCell>
-                <Table.ColumnHeaderCell justify="end">คงเหลือ</Table.ColumnHeaderCell>
-                <Table.ColumnHeaderCell />
-              </Table.Row>
-            </Table.Header>
-            <Table.Body>
-              {data?.items.map((i) => {
-                const isLow = i.stock <= i.lowStock;
-                return (
-                  <Table.Row key={i.sku} align="center">
-                    <Table.Cell><Checkbox checked={selected.includes(i.sku)} onCheckedChange={(v) => toggle(i.sku, v === true)} aria-label={`เลือก ${i.sku}`} /></Table.Cell>
-                    <Table.Cell>
-                      <NextLink href={`/admin/products/${i.productId}`}><Text size="2">{i.name}</Text></NextLink>
-                      <Text as="p" size="1" color="gray">{i.color}{i.pattern ? ` · ${i.pattern}` : ""} · ไซส์ {i.size}</Text>
-                    </Table.Cell>
-                    <Table.Cell><Text size="1" style={{ fontFamily: "var(--code-font-family)" }}>{i.sku}</Text></Table.Cell>
-                    <Table.Cell justify="end">{formatPrice(i.price)}</Table.Cell>
-                    <Table.Cell justify="end">
-                      <Flex gap="2" justify="end" align="center">
-                        {isLow && <Badge color="red">{i.stock <= 0 ? "หมด" : "ใกล้หมด"}</Badge>}
-                        <Text weight="bold">{i.stock}</Text>
-                      </Flex>
-                    </Table.Cell>
-                    <Table.Cell justify="end"><Button size="1" variant="soft" onClick={() => setEditing(i)}>ปรับ</Button></Table.Cell>
-                  </Table.Row>
-                );
-              })}
-            </Table.Body>
-          </Table.Root>
-        </Box>
-        {data?.items.length === 0 && <Text as="p" size="2" color="gray" m="3">{low ? "ไม่มีสินค้าใกล้หมด 🎉" : "ไม่พบสินค้า"}</Text>}
-      </Card>
+      <div className={styles.toolbar}>
+        <TextField.Root className={styles.search} placeholder="ค้นหา ชื่อสินค้า / SKU / สี / ไซส์" value={q} onChange={(e) => setQ(e.target.value)}>
+          <TextField.Slot><Search size={14} /></TextField.Slot>
+          {q && (
+            <TextField.Slot>
+              <button type="button" className={styles.clear} onClick={() => setQ("")} aria-label="ล้างคำค้น"><X size={14} /></button>
+            </TextField.Slot>
+          )}
+        </TextField.Root>
+        <SegmentedControl.Root value={filter} onValueChange={(v) => setFilter(v as StockFilter)} size="2">
+          <SegmentedControl.Item value="all">ทั้งหมด</SegmentedControl.Item>
+          <SegmentedControl.Item value="low">ต้องเติม ({counts.low})</SegmentedControl.Item>
+          <SegmentedControl.Item value="out">หมด ({counts.out})</SegmentedControl.Item>
+        </SegmentedControl.Root>
+      </div>
+
+      {error && (
+        <Callout.Root color="red" size="1" mb="3">
+          <Callout.Text>{error}</Callout.Text>
+        </Callout.Root>
+      )}
+
+      {!data ? (
+        <Flex direction="column" gap="3">
+          <Skeleton height="140px" />
+          <Skeleton height="140px" />
+        </Flex>
+      ) : groups.length === 0 ? (
+        <div className={styles.empty}>
+          <PackageSearch size={32} aria-hidden />
+          <Text size="3" weight="medium">
+            {filter === "all" ? "ไม่พบสินค้าที่ค้นหา" : filter === "low" ? "สต็อกเพียงพอทุกรายการ 🎉" : "ไม่มีสินค้าหมดสต็อก"}
+          </Text>
+        </div>
+      ) : (
+        <div className={styles.list}>
+          {groups.map((g) => (
+            <ProductStockCard
+              key={g.productId}
+              group={g}
+              selected={selected}
+              onSelect={select}
+              onChanged={(it) => {
+                setError(undefined);
+                replaceItem(it);
+              }}
+              onOpen={setEditing}
+              onError={setError}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* แถบล่างเมื่อเลือก SKU */}
+      {selected.size > 0 && (
+        <div className={styles.selectionBar} role="region" aria-label="รายการที่เลือก">
+          <Text size="2">เลือก {selected.size} SKU</Text>
+          <button type="button" className={styles.clearSel} onClick={() => setSelected(new Set())}>ล้าง</button>
+          <Button size="2" asChild>
+            <a href={labelHref} target="_blank" rel="noopener noreferrer"><QrCode size={16} /> พิมพ์ป้าย QR</a>
+          </Button>
+        </div>
+      )}
 
       <AdjustDialog
         item={editing}
         onClose={() => setEditing(null)}
         onSaved={(it) => {
           setEditing(it);
-          mutate();
+          replaceItem(it);
         }}
       />
     </>

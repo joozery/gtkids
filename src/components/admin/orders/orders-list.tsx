@@ -90,7 +90,7 @@ export function OrdersList() {
               <Table.ColumnHeaderCell>ลูกค้า</Table.ColumnHeaderCell>
               <Table.ColumnHeaderCell justify="end">ยอด</Table.ColumnHeaderCell>
               <Table.ColumnHeaderCell>สถานะ</Table.ColumnHeaderCell>
-              <Table.ColumnHeaderCell>วันที่</Table.ColumnHeaderCell>
+              <Table.ColumnHeaderCell className="hidden sm:table-cell">วันที่</Table.ColumnHeaderCell>
             </Table.Row>
           </Table.Header>
           <Table.Body>
@@ -99,14 +99,15 @@ export function OrdersList() {
                 <Table.RowHeaderCell>
                   <NextLink href={`/admin/orders/${o.orderNo}`}>{o.orderNo}</NextLink>
                   {o.trackingNo && <Text as="p" size="1" color="gray">{o.trackingNo}</Text>}
+                  <Text as="p" size="1" color="gray" className="sm:hidden">{fmt(o.createdAt)}</Text>
                 </Table.RowHeaderCell>
                 <Table.Cell>
-                  <Text as="p" size="2">{o.customer}</Text>
+                  <Text as="p" size="2" style={{ whiteSpace: "nowrap" }}>{o.customer}</Text>
                   <Text as="p" size="1" color="gray">{o.phone} · {o.itemCount} ชิ้น</Text>
                 </Table.Cell>
                 <Table.Cell justify="end">{formatPrice(o.total)}</Table.Cell>
                 <Table.Cell><Badge color={orderStatusColor[o.status]}>{orderStatusLabel[o.status]}</Badge></Table.Cell>
-                <Table.Cell><Text size="1" color="gray">{fmt(o.createdAt)}</Text></Table.Cell>
+                <Table.Cell className="hidden sm:table-cell"><Text size="1" color="gray">{fmt(o.createdAt)}</Text></Table.Cell>
               </Table.Row>
             ))}
           </Table.Body>
