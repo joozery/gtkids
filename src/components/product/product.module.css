@@ -1,0 +1,118 @@
+.card {
+  transition: box-shadow 0.15s;
+}
+.card:hover {
+  box-shadow: 0 4px 14px rgb(22 53 122 / 0.1);
+}
+.cardMedia {
+  position: relative;
+  display: block;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: var(--radius-2);
+  background: var(--brand-50);
+}
+.cardMedia img,
+.gallery img {
+  object-fit: contain;
+}
+.badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+}
+.name {
+  color: var(--gray-12);
+  text-decoration: none;
+}
+.name:hover {
+  color: var(--brand-800);
+}
+
+.price {
+  color: var(--brand-800);
+}
+.priceOld {
+  text-decoration: line-through;
+}
+
+.gallery {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: var(--radius-4);
+  background: var(--brand-50);
+}
+.sizePicker {
+  width: fit-content;
+  max-width: 100%;
+}
+.qty {
+  min-width: 24px;
+  text-align: center;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  height: var(--space-5);
+  padding: 0 var(--space-3);
+  border-radius: 999px;
+  background: var(--accent-a3);
+  color: var(--accent-11);
+  font-size: var(--font-size-1);
+  font-weight: 500;
+  text-decoration: none;
+}
+.chip:hover {
+  background: var(--accent-a4);
+}
+.chip[data-active="true"] {
+  background: var(--accent-9);
+  color: var(--accent-contrast);
+}
+
+.thumb {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--gray-a5);
+  border-radius: var(--radius-2);
+  background: var(--brand-50);
+  cursor: pointer;
+}
+.thumb[data-active="true"] {
+  border-color: var(--brand-800);
+  box-shadow: 0 0 0 1px var(--brand-800);
+}
+.thumb img {
+  object-fit: contain;
+}
+
+.option {
+  min-width: 44px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--gray-a6);
+  border-radius: var(--radius-2);
+  background: #fff;
+  color: var(--gray-12);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.option:hover {
+  border-color: var(--brand-800);
+}
+.option[data-active="true"] {
+  border-color: var(--brand-800);
+  background: var(--brand-100);
+  color: var(--brand-800);
+  font-weight: 600;
+}
+.option[data-soldout="true"] {
+  color: var(--gray-9);
+  text-decoration: line-through;
+}

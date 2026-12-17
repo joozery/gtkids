@@ -1,0 +1,16 @@
+.thumb {
+  position: relative;
+  flex-shrink: 0;
+  width: 72px;
+  height: 72px;
+  overflow: hidden;
+  border-radius: var(--radius-2);
+  background: var(--brand-50);
+}
+.thumb img {
+  object-fit: contain;
+}
+.qty {
+  min-width: 20px;
+  text-align: center;
+}

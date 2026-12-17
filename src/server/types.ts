@@ -1,0 +1,116 @@
+import type {
+  Badge,
+  ContactChannel,
+  DaySchedule,
+  FaqItem,
+  OrderItem,
+  OrderStatus,
+  PaymentMethod,
+  ShippingAddress,
+  SizeChart,
+} from "@/lib/types";
+
+export type CategoryDoc = { _id: string; name: string; image: string; sort: number };
+
+export type ProductDoc = {
+  _id: string; // slug
+  name: string;
+  description: string;
+  category: string;
+  images: string[];
+  badge?: Badge;
+  bestSeller: boolean;
+  active: boolean;
+  sort: number;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+/** 1 เอกสารต่อ 1 SKU — สต็อกอยู่ในเอกสารเดียวเพื่อให้ $inc เป็น atomic */
+export type VariantDoc = {
+  _id: string; // SKU
+  productId: string;
+  color: string;
+  pattern?: string;
+  size: string;
+  price: number;
+  compareAt?: number;
+  stock: number;
+  lowStock: number; // แจ้งเตือนเมื่อ stock <= ค่านี้
+  active: boolean;
+  sort: number;
+  updatedAt: Date;
+};
+
+export type StockReason = "order" | "cancel" | "expire" | "adjust" | "scan" | "api" | "create";
+
+export type MovementDoc = {
+  sku: string;
+  delta: number;
+  after: number;
+  reason: StockReason;
+  ref?: string;
+  note?: string;
+  by?: string;
+  at: Date;
+};
+
+export type OrderHistory = { status: OrderStatus; at: Date; by?: string; note?: string };
+
+export type OrderDoc = {
+  _id: string; // order number e.g. GT261218001
+  accessToken: string;
+  items: OrderItem[];
+  subtotal: number;
+  shippingFee: number;
+  total: number;
+  customer: { name: string; phone: string; contact: ContactChannel };
+  address: ShippingAddress;
+  note?: string;
+  payment: {
+    method: PaymentMethod;
+    slipKey?: string;
+    slipUploadedAt?: Date;
+    confirmedAt?: Date;
+    confirmedBy?: string;
+  };
+  status: OrderStatus;
+  expiresAt?: Date; // เฉพาะตอนรอชำระเงิน
+  shipping?: { carrier: string; trackingNo: string; shippedAt: Date };
+  history: OrderHistory[];
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type SettingsDoc = {
+  _id: "store";
+  storeOpen: boolean; // สวิตช์เปิด/ปิดร้านด้วยมือ
+  closedMessage: string;
+  schedule: { enabled: boolean; days: DaySchedule[] }; // index 0 = อาทิตย์ (เวลาไทย)
+  shippingFee: number;
+  freeShippingMin: number;
+  paymentTimeoutMin: number;
+  lowStockDefault: number;
+  payment: {
+    promptpay: { enabled: boolean; id: string; name: string };
+    bank: { enabled: boolean; bankName: string; accountName: string; accountNo: string };
+  };
+  sender: { name: string; phone: string; address: string }; // ผู้ส่งบนใบปะหน้า
+  sizeChart: SizeChart;
+  faq: FaqItem[];
+  apiKey?: { hash: string; preview: string; createdAt: Date };
+  updatedAt: Date;
+};
+
+export type UserDoc = {
+  _id: string;
+  username: string;
+  name: string;
+  role: "owner" | "staff";
+  passwordHash: string;
+  createdAt: Date;
+};
+
+export type SessionDoc = { _id: string; userId: string; expiresAt: Date; createdAt: Date };
+
+export type CounterDoc = { _id: string; seq: number };

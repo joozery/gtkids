@@ -1,0 +1,99 @@
+.chart {
+  display: flex;
+  gap: 8px;
+  height: 220px;
+}
+.yAxis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-bottom: 20px;
+  color: var(--gray-10);
+  font-size: 11px;
+  text-align: right;
+  min-width: 32px;
+}
+.plot {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.grid {
+  position: absolute;
+  inset: 0 0 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.grid span {
+  border-top: 1px solid var(--gray-a3);
+}
+.bars {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  gap: 2px; /* 2px surface gap ระหว่างแท่ง */
+  border-bottom: 1px solid var(--gray-a6);
+}
+.slot {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  height: 100%;
+  outline: none;
+}
+.bar {
+  width: 100%;
+  max-width: 24px;
+  min-height: 0;
+  border-radius: 4px 4px 0 0; /* มนเฉพาะปลาย ฐานเหลี่ยม */
+  background: #3a5fc8;
+}
+.slot:hover .bar,
+.slot:focus-visible .bar {
+  background: var(--brand-800);
+}
+.slot:hover,
+.slot:focus-visible {
+  background: var(--gray-a2);
+}
+.tip {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  z-index: 2;
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: var(--radius-2);
+  background: var(--gray-12);
+  color: #fff;
+  font-size: 12px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.slot:hover .tip,
+.slot:focus-visible .tip {
+  display: flex;
+  bottom: auto;
+  top: 0;
+}
+.xAxis {
+  display: flex;
+  justify-content: space-between;
+  height: 20px;
+  padding-top: 4px;
+  color: var(--gray-10);
+  font-size: 11px;
+}
+.stat {
+  height: 100%;
+}

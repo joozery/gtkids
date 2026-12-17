@@ -1,0 +1,136 @@
+.page {
+  min-height: 100dvh;
+  padding: 16px;
+  background: var(--gray-3);
+  color: #000;
+  font-size: 13px;
+}
+.toolbar {
+  max-width: 800px;
+  margin: 0 auto 16px;
+}
+.label {
+  width: 100mm;
+  min-height: 150mm;
+  margin: 0 auto;
+  padding: 4mm;
+  background: #fff;
+  border: 1px solid #000;
+  box-sizing: border-box;
+}
+.page[data-size="a4"] .label {
+  width: 180mm;
+  min-height: auto;
+  font-size: 15px;
+}
+.labelHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 3mm;
+  border-bottom: 1px dashed #000;
+}
+.qr {
+  width: 24mm;
+  flex-shrink: 0;
+}
+.qr svg,
+.skuQr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.to {
+  padding: 3mm 0;
+  border-bottom: 1px dashed #000;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.toName {
+  font-size: 18px;
+  font-weight: 700;
+}
+.toPhone {
+  font-size: 16px;
+  font-weight: 700;
+}
+.postcode {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+.items {
+  padding-top: 3mm;
+}
+.items table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.items td {
+  padding: 1mm 0;
+  border-bottom: 1px solid #ddd;
+  vertical-align: top;
+}
+.itemsHead,
+.itemsFoot {
+  display: flex;
+  justify-content: space-between;
+  margin: 1mm 0;
+}
+.qty {
+  width: 12mm;
+  text-align: right;
+  font-weight: 700;
+}
+.small {
+  font-size: 11px;
+  color: #333;
+}
+.bold {
+  font-weight: 700;
+}
+.mono {
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+}
+
+.skuGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3mm;
+  max-width: 194mm;
+  margin: 0 auto;
+}
+.skuLabel {
+  display: flex;
+  gap: 2mm;
+  align-items: center;
+  padding: 2mm;
+  border: 1px dashed #999;
+  background: #fff;
+  break-inside: avoid;
+  font-size: 11px;
+  line-height: 1.35;
+}
+.skuQr {
+  width: 20mm;
+  flex-shrink: 0;
+}
+.skuText {
+  min-width: 0;
+}
+
+@media print {
+  .page {
+    padding: 0;
+    background: #fff;
+  }
+  .toolbar {
+    display: none;
+  }
+  .label {
+    border: 0;
+    margin: 0;
+    width: auto;
+  }
+}

@@ -1,0 +1,7 @@
+.pageBanner {
+  background: linear-gradient(180deg, var(--brand-50), #fff);
+  border-bottom: 1px solid var(--gray-a3);
+}
+.featureStrip {
+  background: var(--brand-50);
+}

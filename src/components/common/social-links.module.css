@@ -1,0 +1,22 @@
+.list {
+  display: flex;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.list[data-direction="column"] {
+  flex-direction: column;
+  gap: 10px;
+}
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+  text-decoration: none;
+  font-size: inherit;
+}
+a.item:hover {
+  opacity: 0.85;
+}

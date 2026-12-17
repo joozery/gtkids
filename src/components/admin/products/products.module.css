@@ -1,0 +1,59 @@
+.images {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+}
+.imageItem,
+.addImage {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius-3);
+  background: var(--brand-50);
+}
+.imageItem img {
+  object-fit: contain;
+}
+.imageItem:first-child {
+  box-shadow: 0 0 0 2px var(--brand-800);
+}
+.imageActions {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.imageItem:hover .imageActions,
+.imageItem:focus-within .imageActions {
+  opacity: 1;
+}
+@media (hover: none) {
+  .imageActions {
+    opacity: 1;
+  }
+}
+.addImage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1px dashed var(--gray-a7);
+  color: var(--gray-11);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.addImage:hover {
+  border-color: var(--brand-800);
+  color: var(--brand-800);
+}
+.bulk {
+  padding: 12px;
+  border-radius: var(--radius-3);
+  background: var(--gray-a2);
+}
+.variants :global(.rt-TableCell) {
+  padding: 6px 6px;
+}

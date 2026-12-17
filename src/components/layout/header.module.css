@@ -1,0 +1,69 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: #fff;
+  border-bottom: 1px solid var(--gray-a4);
+}
+
+.topBar {
+  background: var(--brand-800);
+  color: #fff;
+}
+.topBarSep {
+  width: 1px;
+  height: 14px;
+  background: rgb(255 255 255 / 0.35);
+}
+
+.logoLink {
+  display: flex;
+}
+.logo {
+  height: 40px;
+  width: auto;
+}
+@media (min-width: 1024px) {
+  .logo {
+    height: 50px;
+  }
+}
+
+.mainNav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.navLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--gray-12);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+.navLink:hover {
+  color: var(--brand-800);
+}
+.navLink[data-active="true"] {
+  background: var(--brand-100);
+  color: var(--brand-800);
+}
+
+.cartLink {
+  position: relative;
+}
+.cartCount {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  min-width: 18px;
+  justify-content: center;
+}
