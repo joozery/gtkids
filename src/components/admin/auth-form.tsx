@@ -1,13 +1,20 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import NextLink from "next/link";
 import Image from "next/image";
 import { Button, Callout, Checkbox, Flex, IconButton, Text, TextField } from "@radix-ui/themes";
 import { AlertCircle, ArrowLeft, BarChart3, Eye, EyeOff, Info, Lock, Package, ScanLine, User, type LucideIcon } from "lucide-react";
 import { api } from "@/lib/api";
 import styles from "./auth.module.css";
+
+const noopSubscribe = () => () => {};
+
+// Read the year on the client only so the prerendered shell stays static.
+function CurrentYear() {
+  return useSyncExternalStore(noopSubscribe, () => new Date().getFullYear(), () => null);
+}
 
 export function LoginForm() {
   const router = useRouter();
@@ -169,7 +176,7 @@ function AuthCard({ title, subtitle, children }: { title: string; subtitle?: str
         </div>
         <footer className={styles.footer}>
           <NextLink href="/"><Flex as="span" align="center" gap="1"><ArrowLeft size={14} />กลับไปหน้าร้าน</Flex></NextLink>
-          <span>© {new Date().getFullYear()} GT Kids</span>
+          <span>© <CurrentYear /> GT Kids</span>
         </footer>
       </main>
     </div>
