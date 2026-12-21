@@ -18,7 +18,7 @@
 }
 @media (min-width: 1024px) {
   .inbox {
-    height: calc(100dvh - 32px);
+    height: calc(100dvh - 88px);
   }
 }
 @media (min-width: 1280px) {

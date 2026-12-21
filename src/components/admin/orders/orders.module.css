@@ -82,7 +82,7 @@
 /* ── แถบค้นหา + แท็บสถานะ ─────────── */
 .toolbar {
   position: sticky;
-  top: 0;
+  top: 56px; /* ใต้ header */
   z-index: 5;
   display: flex;
   flex-direction: column;
@@ -90,9 +90,6 @@
   margin: 0 -4px 12px;
   padding: 8px 4px;
   background: var(--gray-2);
-}
-@media (max-width: 1023px) {
-  .toolbar { top: 56px; }
 }
 .search {
   max-width: 420px;

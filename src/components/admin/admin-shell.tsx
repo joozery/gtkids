@@ -2,24 +2,22 @@
 
 import NextLink from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Dialog, VisuallyHidden } from "radix-ui";
-import {
-  Badge,
-  IconButton,
-  Spinner,
-  Switch,
-  Text,
-  Tooltip,
-} from "@radix-ui/themes";
+import { Badge, DropdownMenu, IconButton, Spinner, Switch, Tooltip } from "@radix-ui/themes";
 import {
   BarChart3,
   Boxes,
+  ChevronDown,
+  ChevronRight,
   ExternalLink,
   LogOut,
   Menu,
   MessageCircle,
   Package,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ReceiptText,
   ScanLine,
   Settings,
   ShoppingBag,
@@ -41,32 +39,12 @@ type NavItem = {
 };
 
 const groups: { title: string; items: NavItem[] }[] = [
-  {
-    title: "ภาพรวม",
-    items: [
-      {
-        href: "/admin",
-        label: "แดชบอร์ด / ยอดขาย",
-        icon: BarChart3,
-        exact: true,
-      },
-    ],
-  },
+  { title: "ภาพรวม", items: [{ href: "/admin", label: "แดชบอร์ด / ยอดขาย", icon: BarChart3, exact: true }] },
   {
     title: "การขาย",
     items: [
-      {
-        href: "/admin/orders",
-        label: "ออเดอร์",
-        icon: ShoppingBag,
-        badge: "review",
-      },
-      {
-        href: "/admin/chats",
-        label: "แชทลูกค้า",
-        icon: MessageCircle,
-        badge: "chat",
-      },
+      { href: "/admin/orders", label: "ออเดอร์", icon: ShoppingBag, badge: "review" },
+      { href: "/admin/chats", label: "แชทลูกค้า", icon: MessageCircle, badge: "chat" },
     ],
   },
   {
@@ -89,27 +67,44 @@ const groups: { title: string; items: NavItem[] }[] = [
 type StoreState = { storeOpen: boolean; status: { open: boolean; message: string } };
 type Counts = { statusCounts: Record<string, number>; lowStock: unknown[] };
 
+/* ── สถานะย่อ/ขยายเมนู (จำไว้ในเครื่อง) ───────────────────── */
+const COLLAPSE_KEY = "gtkids-admin-sidebar-collapsed";
+const listeners = new Set<() => void>();
+const collapseStore = {
+  subscribe(fn: () => void) {
+    listeners.add(fn);
+    const onStorage = (e: StorageEvent) => e.key === COLLAPSE_KEY && fn();
+    window.addEventListener("storage", onStorage); // sync ระหว่างแท็บ
+    return () => {
+      listeners.delete(fn);
+      window.removeEventListener("storage", onStorage);
+    };
+  },
+  get: () => localStorage.getItem(COLLAPSE_KEY) === "1",
+  set(v: boolean) {
+    localStorage.setItem(COLLAPSE_KEY, v ? "1" : "0");
+    listeners.forEach((fn) => fn());
+  },
+};
+
+const isMac = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
+
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [drawer, setDrawer] = useState(false);
+  const [animate, setAnimate] = useState(false);
   // ให้ลิ้นชักเมนู render อยู่ใต้ Radix Theme (ไม่งั้นสวิตช์/แบดจ์ไม่มีสไตล์)
   const [portalEl, setPortalEl] = useState<HTMLDivElement | null>(null);
+  const collapsed = useSyncExternalStore(collapseStore.subscribe, collapseStore.get, () => false);
+
   const { data: me, error } = useAdmin<{ user: AdminUser }>("/me");
-  const { data: counts } = useAdmin<Counts>(me ? "/dashboard?days=1" : null, {
-    refreshInterval: 60_000,
-  });
-  const { data: chats } = useAdmin<{ unreadCount: number }>(me ? "/chats/unread" : null, {
-    refreshInterval: 15_000,
-  });
-  const { data: storeState, mutate } = useAdmin<StoreState>(
-    me ? "/settings/status" : null,
-    { refreshInterval: 60_000 },
-  );
+  const { data: counts } = useAdmin<Counts>(me ? "/dashboard?days=1" : null, { refreshInterval: 60_000 });
+  const { data: chats } = useAdmin<{ unreadCount: number }>(me ? "/chats/unread" : null, { refreshInterval: 15_000 });
+  const { data: storeState, mutate } = useAdmin<StoreState>(me ? "/settings/status" : null, { refreshInterval: 60_000 });
 
   useEffect(() => {
-    if (error)
-      router.replace(`/admin/login?next=${encodeURIComponent(pathname)}`);
+    if (error) router.replace(`/admin/login?next=${encodeURIComponent(pathname)}`);
   }, [error, pathname, router]);
 
   // ปิดลิ้นชักเมนูเมื่อเปลี่ยนหน้า
@@ -118,25 +113,38 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     setDrawer(false);
   }, [pathname]);
 
+  // เปิดแอนิเมชันหลังโหลดเสร็จ — กันเมนูยุบ/ขยายวูบตอนเปิดหน้า
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setAnimate(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
+
+  // ⌘B / Ctrl+B ย่อ-ขยายเมนู
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === "b" && (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey) {
+        e.preventDefault();
+        collapseStore.set(!collapseStore.get());
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   // ต้อง render {children} เสมอ (Next.js ตรวจ instant navigation) — ระหว่างรอข้อมูลผู้ใช้ให้แสดงโครงไว้ก่อน
   const user = me?.user;
   const open = storeState?.storeOpen;
+  const reviewCount = counts?.statusCounts.payment_review ?? 0;
+  const chatCount = chats?.unreadCount ?? 0;
   const badgeCount = (b?: NavItem["badge"]) =>
-    b === "review"
-      ? counts?.statusCounts.payment_review
-      : b === "low"
-        ? counts?.lowStock.length
-        : b === "chat"
-          ? chats?.unreadCount
-          : undefined;
-  const isActive = (n: NavItem) =>
-    n.exact ? pathname === n.href : pathname.startsWith(n.href);
+    b === "review" ? reviewCount : b === "low" ? counts?.lowStock.length : b === "chat" ? chatCount : undefined;
+  const isActive = (n: NavItem) => (n.exact ? pathname === n.href : pathname.startsWith(n.href));
+
+  // breadcrumb: กลุ่ม › หน้า
+  const current = groups.flatMap((g) => g.items.map((n) => ({ ...n, group: g.title }))).find(isActive);
 
   async function toggleStore(next: boolean) {
-    const res = await api<StoreState>(
-      "/admin/settings/store-open",
-      { body: { open: next } },
-    );
+    const res = await api<StoreState>("/admin/settings/store-open", { body: { open: next } });
     mutate(res, false);
   }
 
@@ -145,9 +153,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     router.replace("/admin/login");
   }
 
-  const sidebar = (
-    <div className={styles.sidebarInner}>
-      <NextLink href="/admin" className={styles.brand}>
+  const shortcut = isMac() ? "⌘B" : "Ctrl+B";
+
+  /** เนื้อหาเมนู — ใช้ทั้ง sidebar (ย่อได้) และลิ้นชักบนมือถือ (เต็มเสมอ) */
+  const sidebar = (mini: boolean) => (
+    <div className={styles.sidebarInner} data-mini={mini}>
+      <NextLink href="/admin" className={styles.brand} aria-label="GT Kids หลังบ้าน">
         <span className={styles.brandMark}>GT</span>
         <span className={styles.brandText}>
           GT Kids
@@ -156,58 +167,54 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       </NextLink>
 
       {storeState && (
-        <Tooltip
-          content={open ? "ลูกค้าสั่งซื้อได้ตามปกติ" : "ปิดรับคำสั่งซื้อ — หน้าร้านแสดงว่าร้านปิด"}
-          side="right"
-        >
+        <Tooltip content={open ? "ร้านเปิดรับออเดอร์ — ลูกค้าสั่งซื้อได้ตามปกติ" : "ร้านปิดอยู่ — หน้าร้านแสดงว่าร้านปิด"} side="right">
           <label className={styles.storeToggle} data-open={open}>
             <span className={styles.storeDot} aria-hidden />
-            <span className={styles.storeLabel}>
-              {open ? "ร้านเปิดรับออเดอร์" : "ร้านปิดอยู่"}
-            </span>
-            <Switch
-              size="1"
-              checked={open}
-              onCheckedChange={toggleStore}
-              color={open ? "green" : "red"}
-            />
+            <span className={styles.storeLabel}>{open ? "ร้านเปิดรับออเดอร์" : "ร้านปิดอยู่"}</span>
+            <Switch size="1" checked={open} onCheckedChange={toggleStore} color={open ? "green" : "red"} aria-label="เปิด/ปิดรับออเดอร์" />
           </label>
         </Tooltip>
       )}
 
       <nav className={styles.nav} aria-label="เมนูหลังบ้าน">
         {groups.map((g) => {
-          const items = g.items.filter(
-            (n) => !n.ownerOnly || user?.role === "owner",
-          );
+          const items = g.items.filter((n) => !n.ownerOnly || user?.role === "owner");
           if (!items.length) return null;
           return (
             <div key={g.title} className={styles.navGroup}>
               <span className={styles.navTitle}>{g.title}</span>
               {items.map((n) => {
                 const count = badgeCount(n.badge);
-                return (
+                const link = (
                   <NextLink
                     key={n.href}
                     href={n.href}
                     className={styles.navItem}
                     data-active={isActive(n)}
                     aria-current={isActive(n) ? "page" : undefined}
+                    aria-label={mini ? `${n.label}${count ? ` (${count})` : ""}` : undefined}
                   >
-                    <n.icon size={18} aria-hidden />
-                    <span>{n.label}</span>
+                    <n.icon size={18} aria-hidden className={styles.navIcon} />
+                    <span className={styles.navLabel}>{n.label}</span>
                     {count ? (
                       <Badge
+                        className={styles.navBadge}
                         color={n.badge === "low" ? "red" : n.badge === "chat" ? "green" : "amber"}
                         variant="solid"
                         radius="full"
-                        ml="auto"
                         size="1"
                       >
-                        {count}
+                        {count > 99 ? "99+" : count}
                       </Badge>
                     ) : null}
                   </NextLink>
+                );
+                return mini ? (
+                  <Tooltip key={n.href} content={`${n.label}${count ? ` · ${count}` : ""}`} side="right">
+                    {link}
+                  </Tooltip>
+                ) : (
+                  link
                 );
               })}
             </div>
@@ -216,93 +223,141 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       </nav>
 
       <div className={styles.sidebarFoot}>
-        <a
-          href="/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className={styles.navItem}
-        >
-          <ExternalLink size={18} aria-hidden /> <span>ดูหน้าร้าน</span>
-        </a>
-        {user ? (
-          <div className={styles.userCard}>
-            <span className={styles.avatar} aria-hidden>
-              {initial(user.name)}
-            </span>
-            <span className={styles.userText}>
-              <Text size="2" weight="medium" truncate>
-                {user.name}
-              </Text>
-              <small>{user.role === "owner" ? "เจ้าของร้าน" : "พนักงาน"}</small>
-            </span>
-            <Tooltip content="ออกจากระบบ">
-              <IconButton
-                variant="ghost"
-                color="gray"
-                size="2"
-                onClick={logout}
-                aria-label="ออกจากระบบ"
-                className={styles.logout}
-              >
-                <LogOut size={16} />
-              </IconButton>
-            </Tooltip>
-          </div>
-        ) : (
-          <div className={styles.userCard} aria-busy>
-            <Spinner size="2" />
-            <small className={styles.userText}>กำลังโหลด…</small>
-          </div>
-        )}
+        <Tooltip content="เปิดหน้าร้านในแท็บใหม่" side="right">
+          <a href="/" target="_blank" rel="noopener noreferrer" className={styles.navItem}>
+            <ExternalLink size={18} aria-hidden className={styles.navIcon} />
+            <span className={styles.navLabel}>ดูหน้าร้าน</span>
+          </a>
+        </Tooltip>
       </div>
     </div>
   );
 
+  const headerIcon = (href: string, label: string, Icon: LucideIcon, count: number, tone: "green" | "amber") => (
+    <Tooltip content={count ? `${label} · ${count}` : label}>
+      <NextLink href={href} className={styles.headerIcon} aria-label={count ? `${label} (${count})` : label}>
+        <Icon size={19} />
+        {count > 0 && <span className={styles.headerBadge} data-tone={tone}>{count > 99 ? "99+" : count}</span>}
+      </NextLink>
+    </Tooltip>
+  );
+
   return (
-    <div className={styles.shell} ref={setPortalEl}>
-      <aside className={styles.sidebar}>{sidebar}</aside>
+    <div className={styles.shell} ref={setPortalEl} data-collapsed={collapsed} data-animate={animate}>
+      <aside className={styles.sidebar}>{sidebar(collapsed)}</aside>
 
-      {/* มือถือ/แท็บเล็ต: แถบบน + ลิ้นชักเมนู */}
-      <header className={styles.topbar}>
-        <Dialog.Root open={drawer} onOpenChange={setDrawer}>
-          <Dialog.Trigger asChild>
-            <IconButton variant="ghost" color="gray" aria-label="เปิดเมนู">
-              <Menu size={22} />
+      <div className={styles.main}>
+        <header className={styles.header}>
+          {/* มือถือ/แท็บเล็ต: ลิ้นชักเมนู */}
+          <Dialog.Root open={drawer} onOpenChange={setDrawer}>
+            <Dialog.Trigger asChild>
+              <IconButton variant="ghost" color="gray" className={styles.menuBtn} aria-label="เปิดเมนู">
+                <Menu size={22} />
+              </IconButton>
+            </Dialog.Trigger>
+            <Dialog.Portal container={portalEl}>
+              <Dialog.Overlay className={styles.drawerOverlay} />
+              <Dialog.Content className={styles.drawer}>
+                <VisuallyHidden.Root>
+                  <Dialog.Title>เมนูหลังบ้าน</Dialog.Title>
+                </VisuallyHidden.Root>
+                <Dialog.Close asChild>
+                  <IconButton variant="ghost" className={styles.drawerClose} aria-label="ปิดเมนู">
+                    <X size={20} />
+                  </IconButton>
+                </Dialog.Close>
+                {sidebar(false)}
+              </Dialog.Content>
+            </Dialog.Portal>
+          </Dialog.Root>
+
+          {/* เดสก์ท็อป: ย่อ/ขยาย sidebar */}
+          <Tooltip content={`${collapsed ? "ขยายเมนู" : "ย่อเมนู"} (${shortcut})`}>
+            <IconButton
+              variant="ghost"
+              color="gray"
+              className={styles.collapseBtn}
+              onClick={() => collapseStore.set(!collapsed)}
+              aria-label={collapsed ? "ขยายเมนู" : "ย่อเมนู"}
+              aria-expanded={!collapsed}
+            >
+              {collapsed ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
             </IconButton>
-          </Dialog.Trigger>
-          <Dialog.Portal container={portalEl}>
-            <Dialog.Overlay className={styles.drawerOverlay} />
-            <Dialog.Content className={styles.drawer}>
-              <VisuallyHidden.Root>
-                <Dialog.Title>เมนูหลังบ้าน</Dialog.Title>
-              </VisuallyHidden.Root>
-              <Dialog.Close asChild>
-                <IconButton
-                  variant="ghost"
-                  className={styles.drawerClose}
-                  aria-label="ปิดเมนู"
-                >
-                  <X size={20} />
-                </IconButton>
-              </Dialog.Close>
-              {sidebar}
-            </Dialog.Content>
-          </Dialog.Portal>
-        </Dialog.Root>
-        <NextLink href="/admin" className={styles.topBrand}>
-          GT Kids <small>หลังบ้าน</small>
-        </NextLink>
-        {storeState && (
-          <span className={styles.topStatus} data-open={open}>
-            <span className={styles.storeDot} aria-hidden />{" "}
-            {open ? "เปิด" : "ปิด"}
-          </span>
-        )}
-      </header>
+          </Tooltip>
 
-      <main className={styles.main}>
-        <div className={styles.content}>{children}</div>
-      </main>
+          <NextLink href="/admin" className={styles.topBrand}>
+            GT Kids <small>หลังบ้าน</small>
+          </NextLink>
+
+          <nav className={styles.crumbs} aria-label="ตำแหน่งปัจจุบัน">
+            {current && (
+              <>
+                {current.group !== current.label && (
+                  <>
+                    <span>{current.group}</span>
+                    <ChevronRight size={14} aria-hidden />
+                  </>
+                )}
+                <NextLink href={current.href} aria-current="page">
+                  {current.label}
+                </NextLink>
+              </>
+            )}
+          </nav>
+
+          <div className={styles.headerRight}>
+            {storeState && (
+              <Tooltip content={open ? "ลูกค้าสั่งซื้อได้ — เปลี่ยนได้ที่เมนูซ้าย" : storeState.status.message || "ร้านปิดรับออเดอร์อยู่"}>
+                <span className={styles.storePill} data-open={open}>
+                  <span className={styles.storeDot} aria-hidden />
+                  {open ? "เปิดรับออเดอร์" : "ร้านปิด"}
+                </span>
+              </Tooltip>
+            )}
+            {headerIcon("/admin/orders?status=payment_review", "สลิปรอตรวจ", ReceiptText, reviewCount, "amber")}
+            {headerIcon("/admin/chats", "แชทยังไม่อ่าน", MessageCircle, chatCount, "green")}
+
+            <span className={styles.headerDivider} aria-hidden />
+
+            {user ? (
+              <DropdownMenu.Root>
+                <DropdownMenu.Trigger>
+                  <button type="button" className={styles.userBtn} aria-label={`บัญชี ${user.name}`}>
+                    <span className={styles.avatar} aria-hidden>{initial(user.name)}</span>
+                    <span className={styles.userText}>
+                      <span>{user.name}</span>
+                      <small>{user.role === "owner" ? "เจ้าของร้าน" : "พนักงาน"}</small>
+                    </span>
+                    <ChevronDown size={15} className={styles.userChevron} />
+                  </button>
+                </DropdownMenu.Trigger>
+                <DropdownMenu.Content align="end" sideOffset={6}>
+                  <DropdownMenu.Label>@{user.username}</DropdownMenu.Label>
+                  <DropdownMenu.Item asChild>
+                    <a href="/" target="_blank" rel="noopener noreferrer"><ExternalLink size={14} /> ดูหน้าร้าน</a>
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Item asChild>
+                    <NextLink href="/admin/settings"><Settings size={14} /> ตั้งค่าร้าน</NextLink>
+                  </DropdownMenu.Item>
+                  {user.role === "owner" && (
+                    <DropdownMenu.Item asChild>
+                      <NextLink href="/admin/users"><Users size={14} /> ผู้ใช้งาน</NextLink>
+                    </DropdownMenu.Item>
+                  )}
+                  <DropdownMenu.Separator />
+                  <DropdownMenu.Item color="red" onSelect={logout}>
+                    <LogOut size={14} /> ออกจากระบบ
+                  </DropdownMenu.Item>
+                </DropdownMenu.Content>
+              </DropdownMenu.Root>
+            ) : (
+              <Spinner size="2" />
+            )}
+          </div>
+        </header>
+
+        <main className={styles.content}>{children}</main>
+      </div>
     </div>
   );
 }

@@ -80,7 +80,7 @@
 /* ── แถบค้นหา ─────────────────────────── */
 .toolbar {
   position: sticky;
-  top: 0;
+  top: 56px; /* ใต้ header */
   z-index: 5;
   display: flex;
   flex-wrap: wrap;
@@ -89,11 +89,6 @@
   margin: 0 -4px 12px;
   padding: 8px 4px;
   background: var(--gray-2);
-}
-@media (max-width: 1023px) {
-  .toolbar {
-    top: 56px; /* ใต้แถบบนมือถือ */
-  }
 }
 .search {
   flex: 1 1 260px;

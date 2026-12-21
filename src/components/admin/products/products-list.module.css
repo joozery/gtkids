@@ -74,7 +74,7 @@
 /* ── แถบเครื่องมือ ────────────────────── */
 .toolbar {
   position: sticky;
-  top: 0;
+  top: 56px; /* ใต้ header */
   z-index: 5;
   display: flex;
   flex-wrap: wrap;
@@ -83,11 +83,6 @@
   margin: 0 -4px 8px;
   padding: 8px 4px;
   background: var(--gray-2);
-}
-@media (max-width: 1023px) {
-  .toolbar {
-    top: 56px;
-  }
 }
 .search {
   flex: 1 1 240px;
