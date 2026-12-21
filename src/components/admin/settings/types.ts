@@ -17,5 +17,16 @@ export type AdminSettings = {
   faq: FaqItem[];
   apiKey?: { preview: string; createdAt: string };
   status: { open: boolean; message: string };
-  integrations: { r2: boolean; line: boolean };
 };
+
+/** ฟิลด์ของแต่ละหมวด — ตรงกับ PATCH /api/admin/settings/:section */
+export const SECTION_KEYS = {
+  store: ["closedMessage", "schedule"],
+  orders: ["shippingFee", "freeShippingMin", "paymentTimeoutMin", "lowStockDefault", "sender"],
+  payment: ["payment"],
+  sizes: ["sizeChart"],
+  faq: ["faq"],
+} as const satisfies Record<string, readonly (keyof AdminSettings)[]>;
+
+export type SettingsSection = keyof typeof SECTION_KEYS;
+export type SectionValue<S extends SettingsSection> = Pick<AdminSettings, (typeof SECTION_KEYS)[S][number]>;
