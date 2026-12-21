@@ -8,6 +8,7 @@ import { orderRoutes } from "./routes/admin/orders";
 import { productRoutes } from "./routes/admin/products";
 import { stockRoutes } from "./routes/admin/stock";
 import { settingsRoutes } from "./routes/admin/settings";
+import { integrationRoutes } from "./routes/admin/integrations";
 import { v1Routes } from "./routes/v1";
 import { type AdminEnv, requireAdmin } from "./services/auth";
 
@@ -19,11 +20,13 @@ const admin = new Hono<AdminEnv>()
   .use("/products/*", requireAdmin)
   .use("/stock/*", requireAdmin)
   .use("/settings/*", requireAdmin)
+  .use("/integrations/*", requireAdmin)
   .route("/dashboard", dashboardRoutes)
   .route("/orders", orderRoutes)
   .route("/products", productRoutes)
   .route("/stock", stockRoutes)
-  .route("/settings", settingsRoutes);
+  .route("/settings", settingsRoutes)
+  .route("/integrations", integrationRoutes);
 
 export const app = new Hono()
   .basePath("/api")

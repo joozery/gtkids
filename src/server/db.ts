@@ -4,6 +4,7 @@ import { ApiError } from "./errors";
 import type {
   CategoryDoc,
   CounterDoc,
+  IntegrationDoc,
   MovementDoc,
   OrderDoc,
   ProductDoc,
@@ -60,6 +61,7 @@ export async function cols() {
     users: db.collection<UserDoc>("users"),
     sessions: db.collection<SessionDoc>("sessions"),
     counters: db.collection<CounterDoc>("counters"),
+    integrations: db.collection<IntegrationDoc>("integrations"),
   };
 }
 

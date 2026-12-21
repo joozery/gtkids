@@ -114,3 +114,16 @@ export type UserDoc = {
 export type SessionDoc = { _id: string; userId: string; expiresAt: Date; createdAt: Date };
 
 export type CounterDoc = { _id: string; seq: number };
+
+/* ── การเชื่อมต่อภายนอก (LINE / Meta) — ตั้งจากหลังบ้าน ───────── */
+export type IntegrationProvider = "line" | "meta";
+
+export type IntegrationDoc = {
+  _id: IntegrationProvider;
+  /** ค่าที่ไม่ลับ (เช่น Page ID) */
+  values: Record<string, string>;
+  /** ค่าลับ — เข้ารหัส AES-256-GCM ด้วย key จาก SESSION_SECRET, preview = 4 ตัวท้าย */
+  secrets: Record<string, { enc: string; preview: string }>;
+  updatedAt: Date;
+  updatedBy?: string;
+};
