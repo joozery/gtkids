@@ -9,6 +9,7 @@ import {
   createUser,
   currentUser,
   endSession,
+  invalidateSessionCache,
   publicUser,
   recordLoginFailure,
   requireAdmin,
@@ -94,5 +95,6 @@ authRoutes.delete("/users/:id", requireAdmin, requireOwner, async (c) => {
   if (id === c.get("user")._id) throw new ApiError(400, "self_delete", "ลบบัญชีตัวเองไม่ได้");
   const { users, sessions } = await cols();
   await Promise.all([users.deleteOne({ _id: id }), sessions.deleteMany({ userId: id })]);
+  invalidateSessionCache(); // ผู้ใช้ที่ถูกลบต้องหลุดทันที
   return c.json({ ok: true });
 });

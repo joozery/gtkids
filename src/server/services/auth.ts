@@ -65,17 +65,42 @@ export async function endSession(c: Context) {
   if (token) {
     const { sessions } = await cols();
     await sessions.deleteOne({ _id: sha256(token) });
+    invalidateSessionCache();
   }
   deleteCookie(c, SESSION_COOKIE, { path: "/" });
+}
+
+/**
+ * session → user ในคำขอเดียว ($lookup) + cache ในหน่วยความจำ 15 วินาที
+ * หลังบ้านยิง API หลายตัวพร้อมกันทุกหน้า — ไม่ต้องวิ่งไปฐานข้อมูล (VPS) ทุกครั้ง
+ * ออกจากระบบ / แก้ผู้ใช้ → เรียก invalidateSessionCache()
+ */
+const SESSION_CACHE_MS = 15_000;
+const sessionCache = new Map<string, { at: number; user: UserDoc | null }>();
+
+export function invalidateSessionCache() {
+  sessionCache.clear();
 }
 
 export async function currentUser(c: Context): Promise<UserDoc | null> {
   const token = getCookie(c, SESSION_COOKIE);
   if (!token) return null;
-  const { sessions, users } = await cols();
-  const session = await sessions.findOne({ _id: sha256(token), expiresAt: { $gt: new Date() } });
-  if (!session) return null;
-  return users.findOne({ _id: session.userId });
+  const id = sha256(token);
+  const hit = sessionCache.get(id);
+  if (hit && Date.now() - hit.at < SESSION_CACHE_MS) return hit.user;
+
+  const { sessions } = await cols();
+  const [row] = await sessions
+    .aggregate<{ user: UserDoc[] }>([
+      { $match: { _id: id, expiresAt: { $gt: new Date() } } },
+      { $limit: 1 },
+      { $lookup: { from: "users", localField: "userId", foreignField: "_id", as: "user" } },
+    ])
+    .toArray();
+  const user = row?.user[0] ?? null;
+  if (sessionCache.size > 500) sessionCache.clear();
+  sessionCache.set(id, { at: Date.now(), user });
+  return user;
 }
 
 export type AdminEnv = { Variables: { user: UserDoc } };
