@@ -1,0 +1,158 @@
+/* ── หน้า login / setup หลังบ้าน ─────────────────────────── */
+.page {
+  display: grid;
+  min-height: 100dvh;
+  background: #fff;
+}
+@media (min-width: 960px) {
+  .page {
+    grid-template-columns: minmax(0, 1.1fr) minmax(440px, 1fr);
+  }
+}
+
+/* ฝั่งภาพ (จอใหญ่เท่านั้น) */
+.visual {
+  position: relative;
+  display: none;
+  overflow: hidden;
+  background: var(--brand-900);
+  color: #fff;
+}
+@media (min-width: 960px) {
+  .visual {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 40px 48px;
+  }
+}
+.visualImg {
+  object-fit: cover;
+  object-position: center;
+}
+.visual::after {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgb(16 42 92 / 0.55) 0%, rgb(16 42 92 / 0.15) 35%, rgb(16 42 92 / 0.92) 100%);
+  content: "";
+}
+.visual > :not(img) {
+  position: relative;
+  z-index: 1;
+}
+
+.visualBrand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 800;
+}
+.mark {
+  display: inline-grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--brand-800);
+  font-size: 16px;
+  font-weight: 800;
+}
+.visualBrand small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.75;
+}
+
+.visualCopy h2 {
+  max-width: 460px;
+  margin: 0 0 12px;
+  font-size: clamp(28px, 2.6vw, 38px);
+  font-weight: 800;
+  line-height: 1.25;
+}
+.visualCopy p {
+  max-width: 420px;
+  margin: 0 0 24px;
+  font-size: 15px;
+  line-height: 1.6;
+  opacity: 0.85;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.12);
+  backdrop-filter: blur(8px);
+  font-size: 13px;
+}
+
+/* ฝั่งฟอร์ม */
+.formSide {
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  background:
+    radial-gradient(1200px 400px at 100% 0%, var(--brand-50), transparent 60%),
+    #fff;
+}
+@media (min-width: 960px) {
+  .formSide {
+    padding: 40px 56px;
+  }
+}
+.formWrap {
+  width: 100%;
+  max-width: 400px;
+  margin: auto;
+  padding: 32px 0;
+}
+.logo {
+  display: block;
+  width: auto;
+  height: 56px;
+  margin-bottom: 28px;
+  mix-blend-mode: multiply;
+}
+.title {
+  margin: 0 0 6px;
+  color: var(--gray-12);
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.subtitle {
+  margin: 0 0 28px;
+  color: var(--gray-11);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.submit {
+  width: 100%;
+  margin-top: 4px;
+  font-weight: 600;
+}
+.footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--gray-10);
+  font-size: 12px;
+}
+.footer a {
+  color: inherit;
+  text-decoration: none;
+}
+.footer a:hover {
+  color: var(--brand-800);
+}
