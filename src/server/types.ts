@@ -115,6 +115,52 @@ export type SessionDoc = { _id: string; userId: string; expiresAt: Date; created
 
 export type CounterDoc = { _id: string; seq: number };
 
+/* ── แชทลูกค้า (กล่องแชทรวม) ───────────────────────────────── */
+export type ChatChannel = "line" | "messenger" | "instagram";
+
+export type ChatConversationDoc = {
+  _id: string; // line-{userId} | fb-{PSID} | ig-{IGSID}
+  channel: ChatChannel;
+  externalId: string; // LINE userId / Messenger PSID / Instagram IGSID
+  name: string;
+  pictureUrl?: string;
+  profileAt?: Date; // ดึงโปรไฟล์ล่าสุดเมื่อไร
+  blocked: boolean; // ลูกค้าบล็อก/เลิกเป็นเพื่อน — ส่งข้อความไม่ได้
+  unread: number;
+  lastMessage?: { text: string; direction: "in" | "out"; at: Date; sentBy?: string };
+  lastInboundAt?: Date;
+  /** open = รอดำเนินการ, done = ปิดเคสแล้ว (ลูกค้าทักใหม่ → เปิดอัตโนมัติ) */
+  status?: "open" | "done";
+  closedAt?: Date;
+  closedBy?: string;
+  /** ข้อมูลที่แอดมินกรอกเอง */
+  contact?: { phone?: string; note?: string };
+  labels?: string[];
+  /** reply token ล่าสุดของ LINE — ตอบด้วย token นี้ไม่เสียโควตา (ใช้ได้ครั้งเดียว อายุสั้น) */
+  replyToken?: { token: string; at: Date };
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type ChatMessageType = "text" | "image" | "video" | "audio" | "file" | "sticker" | "location" | "event";
+
+export type ChatMessageDoc = {
+  conversationId: string;
+  direction: "in" | "out";
+  type: ChatMessageType;
+  text?: string;
+  /** id ข้อความฝั่ง LINE (ดึงรูป/ไฟล์) หรือ mid ของ Meta */
+  externalId?: string;
+  mediaUrl?: string; // กรณีไฟล์อยู่นอก LINE (contentProvider.type = external)
+  fileName?: string;
+  sticker?: { packageId: string; stickerId: string };
+  location?: { title?: string; address?: string; latitude: number; longitude: number };
+  webhookEventId?: string; // กันบันทึกซ้ำเมื่อ LINE ส่ง webhook ซ้ำ
+  sentBy?: string; // ชื่อแอดมินที่ตอบ
+  via?: "reply" | "push" | "response" | "human_agent" | "external";
+  at: Date;
+};
+
 /* ── การเชื่อมต่อภายนอก (LINE / Meta) — ตั้งจากหลังบ้าน ───────── */
 export type IntegrationProvider = "line" | "meta";
 

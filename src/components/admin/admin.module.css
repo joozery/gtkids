@@ -293,4 +293,9 @@
   .content {
     padding: 28px 32px 56px;
   }
+  /* หน้าที่ใช้ความกว้างเต็มจอ (เช่น กล่องแชท) */
+  .content:has([data-full-bleed]) {
+    max-width: none;
+    padding: 16px 20px;
+  }
 }

@@ -18,6 +18,7 @@ import {
   ExternalLink,
   LogOut,
   Menu,
+  MessageCircle,
   Package,
   ScanLine,
   Settings,
@@ -28,7 +29,6 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAdmin, type AdminUser } from "./use-admin";
-import type { AdminSettings } from "./settings/types";
 import styles from "./admin.module.css";
 
 type NavItem = {
@@ -36,7 +36,7 @@ type NavItem = {
   label: string;
   icon: LucideIcon;
   exact?: boolean;
-  badge?: "review" | "low";
+  badge?: "review" | "low" | "chat";
   ownerOnly?: boolean;
 };
 
@@ -61,6 +61,12 @@ const groups: { title: string; items: NavItem[] }[] = [
         icon: ShoppingBag,
         badge: "review",
       },
+      {
+        href: "/admin/chats",
+        label: "แชทลูกค้า",
+        icon: MessageCircle,
+        badge: "chat",
+      },
     ],
   },
   {
@@ -74,12 +80,13 @@ const groups: { title: string; items: NavItem[] }[] = [
   {
     title: "ระบบ",
     items: [
-      { href: "/admin/settings", label: "ตั้งค่าร้าน", icon: Settings },
+      { href: "/admin/settings", label: "ตั้งค่า", icon: Settings },
       { href: "/admin/users", label: "ผู้ใช้งาน", icon: Users, ownerOnly: true },
     ],
   },
 ];
 
+type StoreState = { storeOpen: boolean; status: { open: boolean; message: string } };
 type Counts = { statusCounts: Record<string, number>; lowStock: unknown[] };
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
@@ -92,8 +99,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const { data: counts } = useAdmin<Counts>(me ? "/dashboard?days=1" : null, {
     refreshInterval: 60_000,
   });
-  const { data: settings, mutate } = useAdmin<{ settings: AdminSettings }>(
-    me ? "/settings" : null,
+  const { data: chats } = useAdmin<{ unreadCount: number }>(me ? "/chats/unread" : null, {
+    refreshInterval: 15_000,
+  });
+  const { data: storeState, mutate } = useAdmin<StoreState>(
+    me ? "/settings/status" : null,
+    { refreshInterval: 60_000 },
   );
 
   useEffect(() => {
@@ -109,18 +120,20 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   // ต้อง render {children} เสมอ (Next.js ตรวจ instant navigation) — ระหว่างรอข้อมูลผู้ใช้ให้แสดงโครงไว้ก่อน
   const user = me?.user;
-  const open = settings?.settings.storeOpen;
+  const open = storeState?.storeOpen;
   const badgeCount = (b?: NavItem["badge"]) =>
     b === "review"
       ? counts?.statusCounts.payment_review
       : b === "low"
         ? counts?.lowStock.length
-        : undefined;
+        : b === "chat"
+          ? chats?.unreadCount
+          : undefined;
   const isActive = (n: NavItem) =>
     n.exact ? pathname === n.href : pathname.startsWith(n.href);
 
   async function toggleStore(next: boolean) {
-    const res = await api<{ settings: AdminSettings }>(
+    const res = await api<StoreState>(
       "/admin/settings/store-open",
       { body: { open: next } },
     );
@@ -142,7 +155,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </span>
       </NextLink>
 
-      {settings && (
+      {storeState && (
         <Tooltip
           content={open ? "ลูกค้าสั่งซื้อได้ตามปกติ" : "ปิดรับคำสั่งซื้อ — หน้าร้านแสดงว่าร้านปิด"}
           side="right"
@@ -185,7 +198,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                     <span>{n.label}</span>
                     {count ? (
                       <Badge
-                        color={n.badge === "low" ? "red" : "amber"}
+                        color={n.badge === "low" ? "red" : n.badge === "chat" ? "green" : "amber"}
                         variant="solid"
                         radius="full"
                         ml="auto"
@@ -279,7 +292,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <NextLink href="/admin" className={styles.topBrand}>
           GT Kids <small>หลังบ้าน</small>
         </NextLink>
-        {settings && (
+        {storeState && (
           <span className={styles.topStatus} data-open={open}>
             <span className={styles.storeDot} aria-hidden />{" "}
             {open ? "เปิด" : "ปิด"}

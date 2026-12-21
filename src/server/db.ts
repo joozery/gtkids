@@ -3,6 +3,8 @@ import { MongoClient, type Collection, type Db } from "mongodb";
 import { ApiError } from "./errors";
 import type {
   CategoryDoc,
+  ChatConversationDoc,
+  ChatMessageDoc,
   CounterDoc,
   IntegrationDoc,
   MovementDoc,
@@ -61,6 +63,8 @@ export async function cols() {
     users: db.collection<UserDoc>("users"),
     sessions: db.collection<SessionDoc>("sessions"),
     counters: db.collection<CounterDoc>("counters"),
+    conversations: db.collection<ChatConversationDoc>("chat_conversations"),
+    messages: db.collection<ChatMessageDoc>("chat_messages"),
     integrations: db.collection<IntegrationDoc>("integrations"),
   };
 }
@@ -79,5 +83,11 @@ async function ensureIndexes(db: Db) {
     db.collection("orders").createIndex({ "customer.phone": 1 }),
     db.collection("users").createIndex({ username: 1 }, { unique: true }),
     db.collection("sessions").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    db.collection("chat_conversations").createIndex({ "lastMessage.at": -1 }),
+    db.collection("chat_messages").createIndex({ conversationId: 1, at: -1, _id: -1 }),
+    db.collection("chat_messages").createIndex(
+      { webhookEventId: 1 },
+      { unique: true, partialFilterExpression: { webhookEventId: { $type: "string" } } },
+    ),
   ]);
 }
