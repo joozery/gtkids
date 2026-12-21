@@ -83,24 +83,50 @@ export async function listProductsAdmin() {
   const { products, variants } = await cols();
   const [ps, vs] = await Promise.all([
     products.find().sort({ sort: 1, createdAt: -1 }).toArray(),
-    variants.find().sort({ sort: 1 }).toArray(),
+    variants
+      .find({}, { projection: { productId: 1, color: 1, size: 1, price: 1, compareAt: 1, stock: 1, lowStock: 1, active: 1, sort: 1 } })
+      .sort({ sort: 1 })
+      .toArray(),
   ]);
+  // จัดกลุ่มครั้งเดียว O(n) แทน filter ทุกสินค้า
+  const byProduct = new Map<string, typeof vs>();
+  for (const v of vs) {
+    const list = byProduct.get(v.productId);
+    if (list) list.push(v);
+    else byProduct.set(v.productId, [v]);
+  }
   return ps.map((p) => {
-    const own = vs.filter((v) => v.productId === p._id);
-    const act = own.filter((v) => v.active);
+    const act = (byProduct.get(p._id) ?? []).filter((v) => v.active);
+    const prices = act.map((v) => v.price);
     return {
       slug: p._id,
       name: p.name,
       category: p.category,
       image: p.images[0] ?? "",
+      imageCount: p.images.length,
+      badge: p.badge,
+      bestSeller: p.bestSeller,
       active: p.active,
       variantCount: act.length,
-      stock: act.reduce((n, v) => n + v.stock, 0),
-      lowStockCount: act.filter((v) => v.stock <= v.lowStock).length,
-      minPrice: act.length ? Math.min(...act.map((v) => v.price)) : 0,
+      stock: act.reduce((n, v) => n + Math.max(0, v.stock), 0),
+      lowStockCount: act.filter((v) => v.stock > 0 && v.stock <= v.lowStock).length,
+      outCount: act.filter((v) => v.stock <= 0).length,
+      minPrice: prices.length ? Math.min(...prices) : 0,
+      maxPrice: prices.length ? Math.max(...prices) : 0,
+      onSale: act.some((v) => v.compareAt && v.compareAt > v.price),
+      colors: uniq(act.map((v) => v.color)),
+      sizes: uniq(act.map((v) => v.size)),
+      createdAt: p.createdAt.toISOString(),
       updatedAt: p.updatedAt.toISOString(),
     };
   });
+}
+
+/** เปิด/ปิดการแสดงสินค้าหน้าร้าน (ไม่ต้องบันทึกทั้งฟอร์ม) */
+export async function setProductActive(slug: string, active: boolean) {
+  const { products } = await cols();
+  const res = await products.updateOne({ _id: slug }, { $set: { active, updatedAt: new Date() } });
+  if (!res.matchedCount) throw new ApiError(404, "not_found", "ไม่พบสินค้า");
 }
 
 export async function getProductAdmin(slug: string) {

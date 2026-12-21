@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { cols } from "../../db";
 import { parse, z } from "../../validate";
 import type { AdminEnv } from "../../services/auth";
-import { getProductAdmin, listProductsAdmin, saveProduct } from "../../services/catalog";
+import { getProductAdmin, listProductsAdmin, saveProduct, setProductActive } from "../../services/catalog";
 import { newKey, presignUpload } from "../../services/storage";
 import { revalidateCatalog } from "../../revalidate";
 
@@ -54,6 +54,13 @@ productRoutes.put("/:slug", async (c) => {
   const product = await saveProduct(input, { isNew: false, by: c.get("user").name });
   revalidateCatalog();
   return c.json({ product });
+});
+
+productRoutes.patch("/:slug/active", async (c) => {
+  const { active } = parse(z.object({ active: z.boolean() }), await c.req.json());
+  await setProductActive(c.req.param("slug"), active);
+  revalidateCatalog();
+  return c.json({ ok: true, active });
 });
 
 productRoutes.post("/upload-url", async (c) => {
