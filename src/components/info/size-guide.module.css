@@ -47,6 +47,30 @@
   font-size: 16px;
 }
 
+.tilesWrap {
+  position: relative;
+  min-width: 0;
+}
+.arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin-top: -21px;
+  border: 1px solid var(--gray-a5);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--brand-800);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+}
+.arrow:hover { background: var(--brand-50); }
+.arrowPrev { left: -6px; }
+.arrowNext { right: -6px; }
 .tiles {
   display: grid;
   grid-auto-columns: minmax(112px, 1fr);
@@ -57,7 +81,9 @@
   overflow-x: auto;
   list-style: none;
   scroll-snap-type: x mandatory;
+  scrollbar-width: none;
 }
+.tiles::-webkit-scrollbar { display: none; }
 .tile {
   display: flex;
   flex-direction: column;

@@ -101,3 +101,75 @@
   .heroImage { height: auto; mask-image: none; }
   .categoryGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+/* ── เลือกซื้อตามหมวดหมู่ ─────────────── */
+.catTabs {
+  gap: 8px;
+  margin-bottom: 16px;
+  padding-bottom: 4px;
+  overflow-x: auto;
+  box-shadow: none;
+  scrollbar-width: none;
+}
+.catTabs::-webkit-scrollbar { display: none; }
+.catTab {
+  flex-shrink: 0;
+  height: 44px;
+  padding: 0 14px 0 8px;
+  border: 1px solid var(--gray-a5);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--gray-12);
+  font-weight: 600;
+}
+.catTab :global(.rt-TabsTriggerInner),
+.catTab :global(.rt-TabsTriggerInnerHidden) {
+  gap: 6px;
+  padding: 0;
+  background: none;
+}
+.catTab::before { display: none; }
+.catTab:hover { border-color: var(--brand-800); }
+.catTab[data-state="active"] {
+  border-color: var(--brand-800);
+  background: var(--brand-800);
+  color: #fff;
+}
+.catTab img {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: #fff;
+  object-fit: contain;
+}
+.catCount {
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--gray-a3);
+  color: var(--gray-11);
+  font-size: 12px;
+  text-align: center;
+}
+.catTab[data-state="active"] .catCount {
+  background: rgb(255 255 255 / 0.2);
+  color: #fff;
+}
+.catPanel { outline: none; }
+.catMore {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 16px;
+  padding: 12px;
+  border: 1px dashed var(--gray-a6);
+  border-radius: var(--radius-4);
+  color: var(--brand-800);
+  font-weight: 600;
+  text-decoration: none;
+}
+.catMore:hover { border-color: var(--brand-800); background: var(--brand-50); }
+.catTab:hover :global(.rt-TabsTriggerInner) { background: none; }
+.catTab:focus-visible { outline: 2px solid var(--brand-800); outline-offset: 2px; }
+.catTab:focus-visible :global(.rt-TabsTriggerInner) { outline: none; }

@@ -1,8 +1,19 @@
 .card {
-  transition: box-shadow 0.15s;
+  transition: box-shadow 0.25s, transform 0.25s;
 }
 .card:hover {
-  box-shadow: 0 4px 14px rgb(22 53 122 / 0.1);
+  box-shadow: 0 10px 26px rgb(22 53 122 / 0.14);
+  transform: translateY(-4px);
+}
+.cardMedia img {
+  transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.card:hover .cardMedia img {
+  transform: scale(1.06);
+}
+@media (prefers-reduced-motion: reduce) {
+  .card, .cardMedia img { transition: none; }
+  .card:hover, .card:hover .cardMedia img { transform: none; }
 }
 .cardMedia {
   position: relative;

@@ -41,3 +41,54 @@ body {
   flex-shrink: 0;
   color: var(--brand-800);
 }
+
+/* หน้าบ้าน: ซ่อนแถบเลื่อนของหน้า (ยังเลื่อนได้ตามปกติ) — หลังบ้านไม่กระทบ */
+html:has(.site) { scrollbar-width: none; }
+html:has(.site)::-webkit-scrollbar { display: none; }
+
+/* ── Motion หน้าบ้าน ─────────────────────
+   ใช้ CSS ล้วน (ไม่พึ่ง JS) และปิดทั้งหมดเมื่อผู้ใช้ตั้งค่า reduce motion */
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* เลื่อนถึงแล้วค่อยเลื่อนขึ้น + จางเข้า (เบราว์เซอร์ที่ไม่รองรับจะแสดงปกติ) */
+  @supports (animation-timeline: view()) {
+    .site-main .rt-Section,
+    .site-main .reveal {
+      animation: fade-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+
+  /* hero เข้าฉากตอนโหลดหน้า */
+  .site-main section[class*="hero"] { animation: fade-in 0.6s ease-out both; }
+  .site-main section[class*="hero"] h1 { animation: fade-up 0.7s 0.1s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .site-main section[class*="hero"] p { animation: fade-up 0.7s 0.22s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .site-main section[class*="hero"] a { animation: fade-up 0.7s 0.34s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .site-main section[class*="hero"] img { animation: fade-in 1s 0.15s ease-out both; }
+
+  /* เมนูย่อยเด้งเปิด */
+  [data-radix-popper-content-wrapper] [role="menu"] {
+    transform-origin: top;
+    animation: pop-in 0.16s ease-out;
+  }
+
+  /* ปุ่มลอยขึ้นตอน hover / ยุบตอนกด */
+  .site .rt-Button {
+    transition: transform 0.15s, box-shadow 0.15s, background-color 0.15s;
+  }
+  .site .rt-Button:where(:hover) { transform: translateY(-2px); }
+  .site .rt-Button:where(:active) { transform: scale(0.97); }
+}

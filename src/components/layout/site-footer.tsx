@@ -103,7 +103,9 @@ export async function SiteFooter() {
           <Container size="4" px="4">
             <Flex justify="between" align="center" gap="2" wrap="wrap">
               <Text size="1" className={styles.muted}>© {site.name} · {site.slogan}</Text>
-              <Flex gap="4">
+              <Flex gap="4" wrap="wrap">
+                <NextLink href="/privacy" className={styles.smallLink}>นโยบายความเป็นส่วนตัว</NextLink>
+                <NextLink href="/terms" className={styles.smallLink}>ข้อกำหนดการใช้บริการ</NextLink>
                 <NextLink href="/about" className={styles.smallLink}>เกี่ยวกับเรา</NextLink>
                 <NextLink href="/contact" className={styles.smallLink}>ติดต่อเรา</NextLink>
               </Flex>

@@ -3,15 +3,16 @@
 import NextLink from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Badge, Button, Callout, Card, Flex, Heading, Text } from "@radix-ui/themes";
-import { AlertCircle } from "lucide-react";
+import { Badge, Button, Callout } from "@radix-ui/themes";
+import { AlertCircle, PackageSearch, Phone, Receipt, Search, Truck } from "lucide-react";
 import { api } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
 import { getMyOrders, orderUrl, type MyOrder } from "@/lib/my-orders";
 import { orderStatusColor, orderStatusLabel, type OrderStatus } from "@/lib/types";
 import { FormField } from "@/components/ui/form-field";
-import { StatusTimeline } from "./status-timeline";
+import { TrackStepper } from "./track-stepper";
 import { TrackingInfo } from "./tracking-info";
+import styles from "./track.module.css";
 
 type TrackResult = {
   orderNo: string;
@@ -53,50 +54,60 @@ export function TrackForm() {
   }
 
   return (
-    <Flex direction="column" gap="4">
-      <Card size="3">
-        <form onSubmit={submit}>
-          <Flex direction="column" gap="3">
-            <FormField label="เลขคำสั่งซื้อ" required placeholder="เช่น GT261218001" value={orderNo} onChange={(e) => setOrderNo(e.target.value.toUpperCase())} />
-            <FormField label="เบอร์โทรที่ใช้สั่งซื้อ" required type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
-            <Button type="submit" size="3" loading={loading}>ตรวจสอบสถานะ</Button>
-          </Flex>
+    <>
+      <section className={styles.hero}>
+        <div className={styles.heroHead}>
+          <span className={styles.heroIcon}><PackageSearch size={26} aria-hidden /></span>
+          <div>
+            <h1>ติดตามพัสดุ</h1>
+            <p>เช็คสถานะคำสั่งซื้อและเลขพัสดุได้ตลอดเวลา</p>
+          </div>
+        </div>
+        <form onSubmit={submit} className={styles.form}>
+          <FormField label="เลขคำสั่งซื้อ" required placeholder="เช่น GT261218001" size="3" value={orderNo} onChange={(e) => setOrderNo(e.target.value.toUpperCase())} />
+          <FormField label="เบอร์โทรที่ใช้สั่งซื้อ" required type="tel" inputMode="tel" size="3" placeholder="08x-xxx-xxxx" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          <Button type="submit" size="3" loading={loading}><Search size={16} aria-hidden /> ตรวจสอบสถานะ</Button>
         </form>
-      </Card>
+      </section>
+
+      <ul className={styles.hints}>
+        <li><Receipt size={18} aria-hidden /> เลขคำสั่งซื้อดูได้จากหน้าสั่งซื้อสำเร็จ</li>
+        <li><Phone size={18} aria-hidden /> ใช้เบอร์เดียวกับตอนสั่งซื้อ</li>
+        <li><Truck size={18} aria-hidden /> มีเลขพัสดุหลังร้านจัดส่งแล้ว</li>
+      </ul>
 
       {error && (
-        <Callout.Root color="red">
+        <Callout.Root color="red" mt="4">
           <Callout.Icon><AlertCircle size={16} /></Callout.Icon>
           <Callout.Text>{error}</Callout.Text>
         </Callout.Root>
       )}
 
       {result && (
-        <>
-          <Card size="3">
-            <Flex justify="between" align="center" mb="4" gap="3" wrap="wrap">
-              <Flex direction="column">
-                <Heading size="5" className="brand-text">{result.orderNo}</Heading>
-                <Text size="1" color="gray">{result.itemCount} ชิ้น · {formatPrice(result.total)}</Text>
-              </Flex>
-              <Badge size="2" color={orderStatusColor[result.status]}>{orderStatusLabel[result.status]}</Badge>
-            </Flex>
-            <StatusTimeline status={result.status} history={result.history} />
-          </Card>
+        <section className={styles.result} aria-live="polite">
+          <div className={styles.resultHead}>
+            <div>
+              <small>เลขคำสั่งซื้อ</small>
+              <p className={styles.orderNo}>{result.orderNo}</p>
+              <span className={styles.meta}>{result.itemCount} ชิ้น · {formatPrice(result.total)}</span>
+            </div>
+            <Badge size="3" color={orderStatusColor[result.status]}>{orderStatusLabel[result.status]}</Badge>
+          </div>
+          <TrackStepper status={result.status} history={result.history} />
           {result.shipping && <TrackingInfo shipping={result.shipping} />}
-        </>
+        </section>
       )}
 
       {mine.length > 0 && (
-        <Card>
-          <Text as="p" size="2" weight="medium" mb="2">คำสั่งซื้อจากเครื่องนี้</Text>
-          <Flex direction="column" gap="1">
+        <section className={styles.mine}>
+          <h2>คำสั่งซื้อจากเครื่องนี้</h2>
+          <div className={styles.chips}>
             {mine.map((o) => (
-              <NextLink key={o.orderNo} href={orderUrl(o)}>{o.orderNo}</NextLink>
+              <NextLink key={o.orderNo} href={orderUrl(o)} className={styles.chip}>{o.orderNo}</NextLink>
             ))}
-          </Flex>
-        </Card>
+          </div>
+        </section>
       )}
-    </Flex>
+    </>
   );
 }

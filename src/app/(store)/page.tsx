@@ -3,6 +3,7 @@ import { Hero } from "@/components/home/hero";
 import { CategoryStrip } from "@/components/home/category-strip";
 import { PromoBanner } from "@/components/home/promo-banner";
 import { BestSellers } from "@/components/home/best-sellers";
+import { ShopByCategory } from "@/components/home/shop-by-category";
 import { AboutSection } from "@/components/home/about-section";
 import { SizeGuideSection } from "@/components/home/size-guide-section";
 import { FaqSection } from "@/components/home/faq-section";
@@ -20,6 +21,9 @@ export default function HomePage() {
       </Section>
       <Section size="2" pb="0">
         <BestSellers />
+      </Section>
+      <Section size="2" pb="0">
+        <ShopByCategory />
       </Section>
       <Section size="2" pb="0">
         <AboutSection />

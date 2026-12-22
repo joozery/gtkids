@@ -12,7 +12,7 @@ import styles from "./header.module.css";
 
 // Server component: หมวดหมู่มาจาก cache — มีแค่เมนู/ค้นหา/ตะกร้าที่เป็น client
 export async function SiteHeader() {
-  const categories = (await getCategories()).map(({ slug, name }) => ({ slug, name }));
+  const categories = (await getCategories()).map(({ slug, name, image }) => ({ slug, name, image }));
   return (
     <header className={styles.header}>
       <TopBar />

@@ -67,3 +67,90 @@
   min-width: 18px;
   justify-content: center;
 }
+
+/* ── เมนูย่อย (dropdown) ─────────────── */
+.chev { transition: transform 0.18s; }
+.navLink[data-open] { color: var(--brand-800); }
+.navLink[data-open] .chev { transform: rotate(180deg); }
+
+.menu, .menuWide {
+  padding: 8px;
+  border: 1px solid var(--gray-a4);
+  border-radius: 18px;
+  box-shadow: 0 16px 40px rgb(15 40 90 / 0.14);
+}
+.menu { min-width: 260px; }
+.menuWide { width: 420px; max-width: calc(100vw - 32px); }
+.menuGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+}
+.catItem, .helpItem, .menuFooter {
+  height: auto;
+  border-radius: 12px;
+  color: var(--gray-12);
+  text-decoration: none;
+}
+.catItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.catThumb {
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--brand-50);
+}
+.catThumb img { width: 100%; height: 100%; object-fit: cover; }
+.helpItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+}
+.helpItem b { display: block; font-size: 14px; font-weight: 600; }
+.helpItem small { display: block; color: var(--gray-10); font-size: 12px; }
+.helpIcon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: var(--brand-100);
+  color: var(--brand-800);
+}
+.menuFooter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 10px;
+  background: var(--brand-50);
+  color: var(--brand-800);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* hover/โฟกัสของรายการ — Radix ใส่พื้นสีเข้ม ต้องกำหนดสีพื้น/ตัวอักษรเองให้อ่านออก */
+.catItem[data-highlighted],
+.helpItem[data-highlighted] {
+  background: var(--brand-50);
+  color: var(--brand-800);
+}
+.helpItem[data-highlighted] small { color: var(--gray-11); }
+.helpItem[data-highlighted] .helpIcon { background: #fff; }
+.menuFooter[data-highlighted] {
+  background: var(--brand-100);
+  color: var(--brand-800);
+}

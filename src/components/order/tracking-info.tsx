@@ -1,8 +1,9 @@
 "use client";
 
-import { Button, Card, Code, Flex, Text } from "@radix-ui/themes";
-import { Copy, Truck } from "lucide-react";
+import { Button } from "@radix-ui/themes";
+import { Check, Copy, Truck } from "lucide-react";
 import { useState } from "react";
+import styles from "./track.module.css";
 
 /** ลิงก์เช็คพัสดุตามขนส่ง */
 const carrierLinks: Record<string, (no: string) => string> = {
@@ -17,34 +18,30 @@ export function TrackingInfo({ shipping }: { shipping: { carrier: string; tracki
   const [copied, setCopied] = useState(false);
   const link = carrierLinks[shipping.carrier]?.(encodeURIComponent(shipping.trackingNo));
   return (
-    <Card>
-      <Flex direction="column" gap="2">
-        <Flex align="center" gap="2">
-          <Truck size={18} className="brand-icon" />
-          <Text size="2" weight="medium">ข้อมูลการจัดส่ง</Text>
-        </Flex>
-        <Text size="2" color="gray">ขนส่ง: {shipping.carrier}</Text>
-        <Flex align="center" gap="2" wrap="wrap">
-          <Text size="2" color="gray">เลขพัสดุ:</Text>
-          <Code size="3">{shipping.trackingNo}</Code>
-          <Button
-            size="1"
-            variant="soft"
-            onClick={() => {
-              navigator.clipboard.writeText(shipping.trackingNo);
-              setCopied(true);
-            }}
-          >
-            <Copy size={12} /> {copied ? "คัดลอกแล้ว" : "คัดลอก"}
-          </Button>
-        </Flex>
+    <div className={styles.ship}>
+      <span className={styles.shipIcon}><Truck size={22} aria-hidden /></span>
+      <div className={styles.shipBody}>
+        <small>{shipping.carrier} · เลขพัสดุ</small>
+        <div className={styles.trackNo}>{shipping.trackingNo}</div>
+      </div>
+      <div className={styles.shipActions}>
+        <Button
+          size="2"
+          variant="soft"
+          onClick={() => {
+            navigator.clipboard.writeText(shipping.trackingNo);
+            setCopied(true);
+          }}
+        >
+          {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? "คัดลอกแล้ว" : "คัดลอก"}
+        </Button>
         {link && (
-          <Button asChild size="2" variant="outline" mt="1">
-            <a href={link} target="_blank" rel="noopener noreferrer">เช็คสถานะกับขนส่ง</a>
+          <Button asChild size="2">
+            <a href={link} target="_blank" rel="noopener noreferrer">เช็คกับขนส่ง</a>
           </Button>
         )}
-      </Flex>
-    </Card>
+      </div>
+    </div>
   );
 }
 
