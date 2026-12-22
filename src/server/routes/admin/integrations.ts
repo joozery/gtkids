@@ -58,13 +58,23 @@ integrationRoutes.post("/line/test-notify", async (c) => {
 integrationRoutes.post("/meta/test", async (c) => {
   const { pageId, pageAccessToken } = await getIntegration("meta");
   if (!pageId || !pageAccessToken) throw new ApiError(400, "not_configured", "ต้องใส่ Page ID และ Page access token ก่อน");
-  // /me กับ Page token = ตัวเพจเอง และไม่ต้องใช้ pages_read_engagement — ใช้เทียบ id กับ Page ID ที่กรอกด้วย
+  // /me กับ Page token = ตัวเพจเอง; ถ้าอ่านไม่ได้ (ขาด pages_read_engagement) ลอง subscribed_apps ที่ระบบใช้จริง
   const r = await graph<{ id?: string; name?: string }>("/me?fields=id,name");
-  if (!r.ok || !r.data.id) {
-    throw new ApiError(400, "invalid_token", `Facebook ไม่ยอมรับ token นี้${r.ok ? "" : `: ${r.error.message}`} — ตรวจว่าเป็น Page access token (ปุ่ม “สร้าง” ข้างชื่อเพจ) และไม่มีช่องว่างต่อท้าย`);
-  }
-  if (r.data.id !== pageId) {
-    throw new ApiError(400, "page_mismatch", `token นี้เป็นของเพจ “${r.data.name ?? r.data.id}” (ID ${r.data.id}) แต่ Page ID ที่กรอกคือ ${pageId} — ใช้ ID และ token ของเพจเดียวกัน`);
+  let pageName: string | undefined;
+  let readNote: string | undefined;
+  if (r.ok && r.data.id) {
+    if (r.data.id !== pageId) {
+      throw new ApiError(400, "page_mismatch", `token นี้เป็นของเพจ “${r.data.name ?? r.data.id}” (ID ${r.data.id}) แต่ Page ID ที่กรอกคือ ${pageId} — ใช้ ID และ token ของเพจเดียวกัน`);
+    }
+    pageName = r.data.name ?? r.data.id;
+  } else {
+    const probe = await graph<unknown>(`/${encodeURIComponent(pageId)}/subscribed_apps`);
+    if (!probe.ok) {
+      const why = r.ok ? "" : `: ${r.error.message}`;
+      throw new ApiError(400, "invalid_token", `Facebook ไม่ยอมรับ token นี้${why} — ตรวจด้วย Access Token Debugger ว่า token เป็นชนิด Page, Profile ID ตรงกับ Page ID และมีสิทธิ์ pages_messaging / pages_manage_metadata`);
+    }
+    pageName = `เพจ ${pageId}`;
+    readNote = "อ่านชื่อเพจไม่ได้ (ขาด pages_read_engagement) แต่ token ใช้จัดการ webhook ได้";
   }
   const ig = await graph<{ instagram_business_account?: { id: string; username?: string } }>(
     `/${encodeURIComponent(pageId)}?fields=instagram_business_account{id,username}`,
@@ -73,7 +83,8 @@ integrationRoutes.post("/meta/test", async (c) => {
   const fields = await getPageSubscription();
   return c.json({
     ok: true,
-    page: { name: r.data.name ?? r.data.id },
+    page: { name: pageName },
+    note: readNote ?? null,
     instagram: igAccount,
     instagramLookup: ig.ok ? "ok" : "no_permission",
     subscribed: Boolean(fields?.includes("messages")),
