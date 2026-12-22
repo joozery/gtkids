@@ -134,6 +134,12 @@ export function clearLoginFailures(key: string) {
   attempts.delete(key);
 }
 
+/** id ของ session ที่ใช้อยู่ในคำขอนี้ (ไว้เว้นไม่ให้ตัวเองหลุดตอนเปลี่ยนรหัสผ่าน) */
+export function currentSessionId(c: Context): string | null {
+  const token = getCookie(c, SESSION_COOKIE);
+  return token ? sha256(token) : null;
+}
+
 export function publicUser(u: UserDoc) {
   return { id: u._id, username: u.username, name: u.name, role: u.role };
 }

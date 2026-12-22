@@ -5,11 +5,13 @@ export class ApiClientError extends Error {
   }
 }
 
+/** body เป็น FormData = อัปโหลดไฟล์ (multipart) ไม่งั้นส่งเป็น JSON */
 export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  const form = init.body instanceof FormData;
   const res = await fetch(`/api${path}`, {
     method: init.method ?? (init.body === undefined ? "GET" : "POST"),
-    headers: init.body === undefined ? undefined : { "Content-Type": "application/json" },
-    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    headers: init.body === undefined || form ? undefined : { "Content-Type": "application/json" },
+    body: init.body === undefined ? undefined : form ? (init.body as FormData) : JSON.stringify(init.body),
     credentials: "same-origin",
     cache: "no-store",
   });

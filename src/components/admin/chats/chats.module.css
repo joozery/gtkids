@@ -850,3 +850,70 @@
   color: var(--gray-12);
   font-size: 13px;
 }
+
+/* ── โหลดแชทเพิ่ม / ไฟล์แนบ ───────────── */
+.listMore {
+  display: flex;
+  justify-content: center;
+  padding: 10px;
+}
+.listMore button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--gray-a3);
+  color: var(--gray-11);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.listMore button:disabled {
+  cursor: default;
+}
+.attachment {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--gray-a5);
+  border-radius: var(--radius-3);
+  background: var(--gray-a2);
+}
+.attachThumb {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-2);
+  object-fit: cover;
+}
+.attachIcon {
+  display: inline-grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: var(--radius-2);
+  background: var(--brand-50);
+  color: var(--brand-800);
+}
+.attachText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.attachText span {
+  overflow: hidden;
+  color: var(--gray-12);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.attachText small {
+  color: var(--gray-10);
+  font-size: 12px;
+}

@@ -1,15 +1,16 @@
 import { Hono } from "hono";
-import type { Filter } from "mongodb";
-import type { ChatConversationDoc } from "../../types";
+import { ObjectId, type Filter } from "mongodb";
+import type { ChatConversationDoc, ChatMessageDoc } from "../../types";
 import { cols } from "../../db";
-import { notFound } from "../../errors";
+import { ApiError, notFound } from "../../errors";
 import { parse, phoneSchema, z } from "../../validate";
 import { CHAT_LABEL_KEYS } from "@/lib/chat-labels";
 import { saveEvent } from "../../services/chat-core";
 import type { AdminEnv } from "../../services/auth";
 import { fetchLineContent, lineStatus } from "../../services/line";
 import { metaStatus } from "../../services/meta";
-import { sendText, toConversation, toMessage } from "../../services/chat";
+import { sendAttachment, sendText, toConversation, toMessage } from "../../services/chat";
+import { CHAT_MAX_BYTES, chatExt } from "../../services/storage";
 
 export const chatRoutes = new Hono<AdminEnv>();
 
@@ -22,6 +23,8 @@ chatRoutes.get("/", async (c) => {
   const channel = c.req.query("channel");
   const status = c.req.query("status");
   const label = c.req.query("label");
+  const limit = Math.min(Math.max(Number(c.req.query("limit")) || 50, 1), 200);
+  const cursor = parseListCursor(c.req.query("cursor"));
   const { conversations } = await cols();
   const filter: Filter<ChatConversationDoc> = {
     ...(q ? { name: { $regex: escapeRegex(q), $options: "i" } } : {}),
@@ -31,15 +34,23 @@ chatRoutes.get("/", async (c) => {
     ...(status === "done" ? { status: "done" } : status === "open" ? { status: { $ne: "done" } } : {}),
     ...(label ? { labels: label } : {}),
   };
+  // หน้าถัดไป: เก่ากว่าห้องสุดท้ายของหน้าก่อน (เรียงตามข้อความล่าสุด แล้วตาม _id)
+  const page: Filter<ChatConversationDoc> = cursor
+    ? { $and: [filter, { $or: [{ "lastMessage.at": { $lt: cursor.at } }, { "lastMessage.at": cursor.at, _id: { $lt: cursor.id } }] }] }
+    : filter;
   const [list, unreadCount, openCount, line, meta] = await Promise.all([
-    conversations.find(filter).sort({ "lastMessage.at": -1 }).limit(200).toArray(),
+    conversations.find(page).sort({ "lastMessage.at": -1, _id: -1 }).limit(limit + 1).toArray(),
     conversations.countDocuments({ unread: { $gt: 0 } }),
     conversations.countDocuments({ status: { $ne: "done" } }),
     lineStatus(),
     metaStatus(),
   ]);
+  const hasMore = list.length > limit;
+  const rows = list.slice(0, limit);
+  const last = rows.at(-1);
   return c.json({
-    conversations: list.map(toConversation),
+    conversations: rows.map(toConversation),
+    nextCursor: hasMore && last?.lastMessage ? `${last.lastMessage.at.toISOString()}_${last._id}` : null,
     unreadCount,
     openCount,
     channels: { line: line.chat, messenger: meta.messenger, instagram: meta.instagram },
@@ -74,11 +85,19 @@ chatRoutes.get("/media/:messageId", async (c) => {
 /** ข้อความในห้อง (เก่า → ใหม่) */
 chatRoutes.get("/:id", async (c) => {
   const id = c.req.param("id");
-  const limit = Math.min(Math.max(Number(c.req.query("limit")) || 50, 1), 500);
+  const limit = Math.min(Math.max(Number(c.req.query("limit")) || 50, 1), 200);
   const { conversations, messages } = await cols();
   const conv = await conversations.findOne({ _id: id });
   if (!conv) throw notFound("ห้องแชท");
-  const list = await messages.find({ conversationId: id }).sort({ at: -1, _id: -1 }).limit(limit + 1).toArray();
+  const before = c.req.query("before");
+  let older: Filter<ChatMessageDoc> = {};
+  if (before) {
+    // ข้อความที่เก่ากว่า before (ใช้ตอนเลื่อนขึ้นไปดูข้อความก่อนหน้า)
+    const ref = ObjectId.isValid(before) ? await messages.findOne({ _id: new ObjectId(before), conversationId: id }, { projection: { at: 1 } }) : null;
+    if (!ref) throw notFound("ข้อความ");
+    older = { $or: [{ at: { $lt: ref.at } }, { at: ref.at, _id: { $lt: ref._id } }] };
+  }
+  const list = await messages.find({ conversationId: id, ...older }).sort({ at: -1, _id: -1 }).limit(limit + 1).toArray();
   const hasMore = list.length > limit;
   return c.json({
     conversation: toConversation(conv),
@@ -94,6 +113,20 @@ chatRoutes.post("/:id/messages", async (c) => {
   );
   const id = c.req.param("id");
   const doc = await sendText(id, text, c.get("user").name);
+  return c.json({ message: toMessage(doc, id.startsWith("line-") ? "line" : "messenger") });
+});
+
+/** ส่งรูป/ไฟล์ (multipart: file) */
+chatRoutes.post("/:id/attachments", async (c) => {
+  const len = Number(c.req.header("content-length") ?? 0);
+  if (len > CHAT_MAX_BYTES + 64 * 1024) throw new ApiError(400, "too_large", "ไฟล์ต้องมีขนาดไม่เกิน 10MB");
+  const body = await c.req.parseBody().catch(() => ({}) as Record<string, unknown>);
+  const file = body.file;
+  if (!(file instanceof File)) throw new ApiError(400, "no_file", "เลือกไฟล์ก่อนส่ง");
+  if (!chatExt(file.type)) throw new ApiError(400, "bad_type", "รองรับรูป JPG/PNG และไฟล์ PDF, Word, Excel, TXT, CSV, ZIP");
+  if (file.size > CHAT_MAX_BYTES) throw new ApiError(400, "too_large", "ไฟล์ต้องมีขนาดไม่เกิน 10MB");
+  const id = c.req.param("id");
+  const doc = await sendAttachment(id, { data: await file.arrayBuffer(), contentType: file.type, fileName: file.name }, c.get("user").name, requestOrigin(c.req.raw));
   return c.json({ message: toMessage(doc, id.startsWith("line-") ? "line" : "messenger") });
 });
 
@@ -169,3 +202,20 @@ chatRoutes.get("/:id/orders", async (c) => {
     })),
   });
 });
+
+function parseListCursor(raw: string | undefined) {
+  if (!raw) return null;
+  const i = raw.indexOf("_");
+  const at = new Date(raw.slice(0, i));
+  const id = raw.slice(i + 1);
+  if (i < 0 || Number.isNaN(at.getTime()) || !id) throw new ApiError(400, "bad_cursor", "cursor ไม่ถูกต้อง");
+  return { at, id };
+}
+
+/** origin ที่ผู้ใช้เปิดเว็บอยู่ (หลัง reverse proxy ใช้ x-forwarded-*) */
+function requestOrigin(req: Request) {
+  const url = new URL(req.url);
+  const host = req.headers.get("x-forwarded-host")?.split(",")[0].trim() || req.headers.get("host") || url.host;
+  const proto = req.headers.get("x-forwarded-proto")?.split(",")[0].trim() || url.protocol.replace(":", "");
+  return `${proto}://${host}`;
+}

@@ -24,7 +24,7 @@ uploadRoutes.get("/local/*", async (c) => {
   }
   try {
     const { body, type } = await readLocal(key);
-    return c.body(new Uint8Array(body), 200, { "Content-Type": type, "Cache-Control": "private, max-age=300" });
+    return c.body(new Uint8Array(body), 200, { "Content-Type": type, "Cache-Control": "private, max-age=300", "X-Content-Type-Options": "nosniff" });
   } catch {
     throw new ApiError(404, "not_found", "ไม่พบไฟล์");
   }

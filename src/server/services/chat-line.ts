@@ -3,7 +3,7 @@ import { cols } from "../db";
 import { ApiError } from "../errors";
 import type { ChatConversationDoc, ChatMessageDoc } from "../types";
 import { conversationId, ensureConversation, saveEvent, saveInbound } from "./chat-core";
-import { getLineProfile, pushLineTo, replyLine } from "./line";
+import { getLineProfile, pushLineTo, replyLine, type LineOutMessage } from "./line";
 
 /* ── LINE: รับ webhook ───────────────────────────────────── */
 
@@ -93,8 +93,11 @@ export async function handleLineEvents(events: LineEvent[]) {
 
 /** ใช้ reply token ก่อน (ฟรี) ถ้ายังสด ไม่งั้น push (นับโควตา) */
 export async function sendLineText(conv: ChatConversationDoc, text: string): Promise<Pick<ChatMessageDoc, "via">> {
+  return sendLineMessages(conv, [{ type: "text", text }]);
+}
+
+export async function sendLineMessages(conv: ChatConversationDoc, out: LineOutMessage[]): Promise<Pick<ChatMessageDoc, "via">> {
   const { conversations } = await cols();
-  const out = [{ type: "text" as const, text }];
   // ดึง token ออกแบบ atomic กันสองคนใช้ token เดียวกัน
   const claimed = await conversations.findOneAndUpdate(
     { _id: conv._id, "replyToken.at": { $gte: new Date(Date.now() - REPLY_TOKEN_TTL_MS) } },

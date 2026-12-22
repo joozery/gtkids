@@ -86,7 +86,7 @@ export async function getLineProfile(userId: string): Promise<LineProfile | null
   }
 }
 
-export type LineOutMessage = { type: "text"; text: string };
+export type LineOutMessage = { type: "text"; text: string } | { type: "image"; originalContentUrl: string; previewImageUrl: string };
 
 /** ตอบด้วย reply token (ฟรี ไม่นับโควตา — ใช้ได้ครั้งเดียว ต้องใช้ไม่นานหลังลูกค้าทัก) */
 export const replyLine = (replyToken: string, messages: LineOutMessage[]) => postLine("/message/reply", { replyToken, messages });

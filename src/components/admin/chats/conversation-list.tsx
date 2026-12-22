@@ -5,13 +5,18 @@ import { CheckCircle2, MessageCircle, Search, UserRound, X } from "lucide-react"
 import { chatLabel } from "@/lib/chat-labels";
 import { Avatar } from "./avatar";
 import { CHANNELS, ChannelIcon, type Channel } from "./channels";
-import { shortTime, type ListRes } from "./chat-types";
+import { shortTime, type Conversation, type ListRes } from "./chat-types";
 import styles from "./chats.module.css";
 
 export type ListView = "open" | "unread" | "done" | "all";
 
 type Props = {
   data?: ListRes;
+  /** หน้าแรก + หน้าที่โหลดเพิ่ม */
+  conversations?: Conversation[];
+  hasMore: boolean;
+  loadingMore: boolean;
+  onLoadMore: () => void;
   error?: Error;
   loading: boolean;
   selected: string | null;
@@ -31,7 +36,7 @@ const VIEWS: { key: ListView; label: string }[] = [
   { key: "all", label: "ทั้งหมด" },
 ];
 
-export function ConversationList({ data, error, loading, selected, q, onQ, view, onView, channel, onChannel, onOpen }: Props) {
+export function ConversationList({ data, conversations, hasMore, loadingMore, onLoadMore, error, loading, selected, q, onQ, view, onView, channel, onChannel, onOpen }: Props) {
   const count = (v: ListView) => (v === "open" ? data?.openCount : v === "unread" ? data?.unreadCount : undefined);
 
   return (
@@ -73,14 +78,21 @@ export function ConversationList({ data, error, loading, selected, q, onQ, view,
         </div>
       </div>
 
-      <div className={styles.listBody}>
+      <div
+        className={styles.listBody}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          // ใกล้ล่างสุด → โหลดหน้าถัดไป
+          if (hasMore && !loadingMore && el.scrollHeight - el.scrollTop - el.clientHeight < 240) onLoadMore();
+        }}
+      >
         {error && !data ? (
           <div className={styles.emptyList}>
             <Text size="2" color="red">โหลดรายการแชทไม่ได้: {error.message}</Text>
           </div>
         ) : loading && !data ? (
           <div className={styles.center}><Spinner /></div>
-        ) : !data?.conversations.length ? (
+        ) : !conversations?.length ? (
           <div className={styles.emptyList}>
             {view === "open" && !q && channel === "all" ? <CheckCircle2 size={30} /> : <MessageCircle size={30} />}
             <Text size="2">
@@ -88,7 +100,7 @@ export function ConversationList({ data, error, loading, selected, q, onQ, view,
             </Text>
           </div>
         ) : (
-          data.conversations.map((c) => {
+          conversations.map((c) => {
             const labels = c.labels.map(chatLabel).filter(Boolean);
             const lastBy = c.lastMessage?.direction === "out" ? c.lastMessage.sentBy : undefined;
             return (
@@ -128,6 +140,14 @@ export function ConversationList({ data, error, loading, selected, q, onQ, view,
             );
           })
         )}
+        {conversations?.length && hasMore ? (
+          <div className={styles.listMore}>
+            <button type="button" onClick={onLoadMore} disabled={loadingMore}>
+              {loadingMore ? <Spinner size="1" /> : null}
+              {loadingMore ? "กำลังโหลด…" : "โหลดแชทเพิ่ม"}
+            </button>
+          </div>
+        ) : null}
       </div>
     </aside>
   );

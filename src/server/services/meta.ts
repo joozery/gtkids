@@ -73,6 +73,13 @@ export async function getMetaProfile(channel: "messenger" | "instagram", id: str
  * tag HUMAN_AGENT = ตอบหลัง 24 ชม. (ภายใน 7 วัน) — แอปต้องได้สิทธิ์ Human Agent จาก Meta
  */
 export async function sendMetaText(recipientId: string, text: string, opts: { humanAgent?: boolean } = {}) {
+  return sendMetaMessage(recipientId, { text }, opts);
+}
+
+type MetaSendResult = GraphResult<{ recipient_id: string; message_id: string }>;
+
+/** message = { text } หรือ { attachment: { type, payload: { url } } } */
+export async function sendMetaMessage(recipientId: string, message: unknown, opts: { humanAgent?: boolean } = {}): Promise<MetaSendResult> {
   const { pageId } = await getMetaConfig();
   if (!pageId) return { ok: false as const, status: 0, error: { message: "not_configured" } };
   return graph<{ recipient_id: string; message_id: string }>(`/${encodeURIComponent(pageId)}/messages`, {
@@ -80,9 +87,39 @@ export async function sendMetaText(recipientId: string, text: string, opts: { hu
       recipient: { id: recipientId },
       messaging_type: opts.humanAgent ? "MESSAGE_TAG" : "RESPONSE",
       ...(opts.humanAgent ? { tag: "HUMAN_AGENT" } : {}),
-      message: { text },
+      message,
     },
+    timeout: 20_000,
   });
+}
+
+/** ส่งรูป/ไฟล์โดยอัปโหลดไฟล์ขึ้น Meta ตรงๆ (Messenger) — ไม่ต้องมี URL สาธารณะ */
+export async function sendMetaUpload(
+  recipientId: string,
+  file: { type: "image" | "file"; data: ArrayBuffer; contentType: string; fileName: string },
+  opts: { humanAgent?: boolean } = {},
+): Promise<MetaSendResult> {
+  const { pageId, pageAccessToken } = await getMetaConfig();
+  if (!pageId || !pageAccessToken) return { ok: false, status: 0, error: { message: "not_configured" } };
+  const form = new FormData();
+  form.set("recipient", JSON.stringify({ id: recipientId }));
+  form.set("messaging_type", opts.humanAgent ? "MESSAGE_TAG" : "RESPONSE");
+  if (opts.humanAgent) form.set("tag", "HUMAN_AGENT");
+  form.set("message", JSON.stringify({ attachment: { type: file.type, payload: { is_reusable: false } } }));
+  form.set("filedata", new Blob([file.data], { type: file.contentType }), file.fileName);
+  try {
+    const res = await fetch(`${GRAPH}/${encodeURIComponent(pageId)}/messages`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${pageAccessToken}` },
+      body: form,
+      signal: AbortSignal.timeout(60_000),
+    });
+    const data = (await res.json().catch(() => ({}))) as { recipient_id: string; message_id: string; error?: GraphError };
+    if (!res.ok || data.error) return { ok: false, status: res.status, error: data.error ?? { message: res.statusText } };
+    return { ok: true, data };
+  } catch (e) {
+    return { ok: false, status: 0, error: { message: (e as Error).message } };
+  }
 }
 
 /** ให้เพจส่ง webhook ข้อความมาที่แอปเรา */

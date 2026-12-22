@@ -36,6 +36,7 @@ export type Message = {
 
 export type ListRes = {
   conversations: Conversation[];
+  nextCursor: string | null;
   unreadCount: number;
   openCount: number;
   channels: Record<Channel, boolean>;

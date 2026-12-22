@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { Box, Button, Flex, Table, Text } from "@radix-ui/themes";
+import { Box, Table, Text } from "@radix-ui/themes";
 import { formatPrice } from "@/lib/format";
 import styles from "./dashboard.module.css";
 
@@ -22,19 +21,24 @@ function fillDays(daily: Day[], days: number): Day[] {
 const label = (iso: string) => new Date(`${iso}T00:00:00+07:00`).toLocaleDateString("th-TH", { day: "numeric", month: "short", timeZone: "Asia/Bangkok" });
 
 /** กราฟแท่งยอดขายรายวัน (series เดียว) + มุมมองตาราง */
-export function SalesChart({ daily, days }: { daily: Day[]; days: number }) {
-  const [view, setView] = useState<"chart" | "table">("chart");
+/** ปัดค่าสูงสุดของแกนขึ้นเป็นเลขกลม ให้เส้นกลางเป็นเลขกลมด้วย */
+function niceMax(v: number) {
+  if (v <= 0) return 1;
+  const pow = 10 ** Math.floor(Math.log10(v));
+  const step = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find((m) => m * pow >= v) ?? 10;
+  return step * pow;
+}
+
+export type ChartView = "chart" | "table";
+
+export function SalesChart({ daily, days, view }: { daily: Day[]; days: number; view: ChartView }) {
   const data = fillDays(daily, days);
-  const max = Math.max(1, ...data.map((d) => d.total));
+  const max = niceMax(Math.max(...data.map((d) => d.total)));
   const peak = data.reduce((a, b) => (b.total > a.total ? b : a), data[0]);
   const ticks = [max, max / 2, 0];
 
   return (
-    <Box>
-      <Flex justify="end" gap="1" mb="2">
-        <Button size="1" variant={view === "chart" ? "soft" : "ghost"} onClick={() => setView("chart")}>กราฟ</Button>
-        <Button size="1" variant={view === "table" ? "soft" : "ghost"} onClick={() => setView("table")}>ตาราง</Button>
-      </Flex>
+    <div className={styles.chartWrap}>
       {view === "chart" ? (
         <div className={styles.chart} role="img" aria-label={`ยอดขายรายวัน ${days} วันล่าสุด สูงสุด ${formatPrice(peak.total)} วันที่ ${label(peak.date)}`}>
           <div className={styles.yAxis} aria-hidden>
@@ -65,7 +69,7 @@ export function SalesChart({ daily, days }: { daily: Day[]; days: number }) {
           </div>
         </div>
       ) : (
-        <Box style={{ maxHeight: 260, overflow: "auto" }}>
+        <Box style={{ maxHeight: 300, overflow: "auto" }}>
           <Table.Root size="1">
             <Table.Header>
               <Table.Row>
@@ -91,6 +95,6 @@ export function SalesChart({ daily, days }: { daily: Day[]; days: number }) {
           วันที่ขายดีที่สุด: {label(peak.date)} — {formatPrice(peak.total)}
         </Text>
       )}
-    </Box>
+    </div>
   );
 }

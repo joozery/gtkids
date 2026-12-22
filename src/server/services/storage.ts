@@ -10,6 +10,7 @@ import { ApiError } from "../errors";
  * ไฟล์ทั้งหมดเก็บใน Cloudflare R2:
  *  - products/…  รูปสินค้า (สาธารณะ ผ่าน R2_PUBLIC_URL)
  *  - slips/…     สลิปโอนเงิน (ส่วนตัว — เปิดดูได้เฉพาะแอดมินผ่าน signed URL อายุสั้น)
+ *  - chat/…      รูป/ไฟล์ที่ร้านส่งในแชท (สาธารณะแบบเดาชื่อไม่ได้ — LINE/IG ต้องดึงจาก URL)
  * ถ้ายังไม่ได้ตั้งค่า R2 (ตอนพัฒนา) จะเก็บไว้ในโฟลเดอร์ .uploads/ ของโปรเจคแทน
  */
 export type UploadKind = "product" | "slip";
@@ -81,6 +82,63 @@ export async function privateUrl(key: string) {
   return `/api/uploads/local/${key}?exp=${exp}&sig=${localSig(`${key}|${exp}`)}`;
 }
 
+/* ---------- ไฟล์แนบในแชท (server อัปโหลดเอง) ---------- */
+
+export const CHAT_IMAGE_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png" };
+export const CHAT_FILE_TYPES: Record<string, string> = {
+  "application/pdf": "pdf",
+  "application/msword": "doc",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
+  "application/vnd.ms-excel": "xls",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx",
+  "text/plain": "txt",
+  "text/csv": "csv",
+  "application/zip": "zip",
+};
+export const CHAT_MAX_BYTES = 10 * 1024 * 1024;
+const LOCAL_TYPES: Record<string, string> = { ...EXT, ...CHAT_IMAGE_TYPES, ...CHAT_FILE_TYPES };
+
+export function chatExt(contentType: string) {
+  return CHAT_IMAGE_TYPES[contentType] ?? CHAT_FILE_TYPES[contentType];
+}
+
+/**
+ * เก็บไฟล์แนบแชท แล้วคืน URL
+ *  - url: ใช้แสดงในหลังบ้าน (local = path ในเว็บเรา)
+ *  - publicUrl: URL เต็มที่ LINE/Meta ดึงได้ (R2 หรือ origin ของเว็บ) — ใช้ได้จริงต่อเมื่อเป็น https สาธารณะ
+ */
+export async function saveChatFile(data: ArrayBuffer, contentType: string, origin: string) {
+  const ext = chatExt(contentType);
+  if (!ext) throw new ApiError(400, "bad_type", "ไฟล์ประเภทนี้ยังไม่รองรับ");
+  if (data.byteLength <= 0 || data.byteLength > CHAT_MAX_BYTES) throw new ApiError(400, "too_large", "ไฟล์ต้องมีขนาดไม่เกิน 10MB");
+  const key = `chat/${randomBytes(16).toString("hex")}.${ext}`;
+  if (isR2Configured()) {
+    await s3().send(new PutObjectCommand({ Bucket: r2.bucket!, Key: key, Body: new Uint8Array(data), ContentType: contentType }));
+    const url = `${r2.publicUrl}/${key}`;
+    return { key, url, publicUrl: url };
+  }
+  const file = safeLocalPath(key);
+  await mkdir(path.dirname(file), { recursive: true });
+  await writeFile(file, Buffer.from(data));
+  const url = `/api/uploads/local/${key}`;
+  return { key, url, publicUrl: `${origin.replace(/\/$/, "")}${url}` };
+}
+
+/** ตัวอย่าง URL สาธารณะของไฟล์แชท (เช็คก่อนเก็บไฟล์ว่า LINE/IG จะดึงได้ไหม) */
+export function chatPublicBase(origin: string) {
+  return isR2Configured() ? `${r2.publicUrl}/chat/` : `${origin.replace(/\/$/, "")}/api/uploads/local/chat/`;
+}
+
+/** URL ที่บริการภายนอก (LINE/Meta) ดึงได้: https และไม่ใช่เครื่องในวง LAN/localhost */
+export function isReachableUrl(url: string) {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" && !/^(localhost|127\.|10\.|192\.168\.|\[::1\])/.test(u.hostname) && !u.hostname.endsWith(".localhost");
+  } catch {
+    return false;
+  }
+}
+
 /* ---------- local fallback (ตอนยังไม่ได้ตั้งค่า R2) ---------- */
 
 const LOCAL_DIR = path.join(process.cwd(), ".uploads");
@@ -98,7 +156,7 @@ export function verifyLocalSig(value: string, sig: string | undefined) {
 }
 
 function safeLocalPath(key: string) {
-  if (!/^(products|slips)\/[\w/-]+\.(jpg|png|webp)$/.test(key) || key.includes("..")) {
+  if (!/^(products|slips|chat)\/[\w/-]+\.(jpg|png|webp|pdf|docx?|xlsx?|txt|csv|zip)$/.test(key) || key.includes("..")) {
     throw new ApiError(400, "bad_key", "invalid key");
   }
   return path.join(LOCAL_DIR, key);
@@ -114,6 +172,6 @@ export async function writeLocal(key: string, data: ArrayBuffer, contentType: st
 export async function readLocal(key: string) {
   const file = safeLocalPath(key);
   const ext = key.split(".").pop()!;
-  const type = Object.entries(EXT).find(([, e]) => e === ext)?.[0] ?? "application/octet-stream";
+  const type = Object.entries(LOCAL_TYPES).find(([, e]) => e === ext)?.[0] ?? "application/octet-stream";
   return { body: await readFile(file), type };
 }

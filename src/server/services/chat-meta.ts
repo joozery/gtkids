@@ -3,7 +3,7 @@ import { cols } from "../db";
 import { ApiError } from "../errors";
 import type { ChatChannel, ChatConversationDoc, ChatMessageDoc } from "../types";
 import { ensureConversation, saveInbound, saveOutbound } from "./chat-core";
-import { getMetaConfig, getMetaProfile, sendMetaText } from "./meta";
+import { getMetaConfig, getMetaProfile, sendMetaMessage, sendMetaText, sendMetaUpload } from "./meta";
 
 /* ── Meta (Messenger + Instagram): รับ webhook ────────────── */
 
@@ -126,11 +126,36 @@ export function metaReplyMode(lastInboundAt: Date | undefined, now = Date.now())
 }
 
 export async function sendMetaChatText(conv: ChatConversationDoc, text: string): Promise<Pick<ChatMessageDoc, "via" | "externalId" | "webhookEventId">> {
+  const mode = assertCanReply(conv);
+  return sentResult(await sendMetaText(conv.externalId, text, { humanAgent: mode === "human_agent" }), mode);
+}
+
+/**
+ * ส่งรูป/ไฟล์
+ *  - Messenger: อัปโหลดไฟล์ขึ้น Meta ตรงๆ
+ *  - Instagram: Meta ดึงรูปจาก URL สาธารณะ / ไฟล์อื่นส่งเป็นลิงก์ (IG ไม่รองรับไฟล์แนบทั่วไป)
+ */
+export async function sendMetaChatAttachment(
+  conv: ChatConversationDoc,
+  file: { type: "image" | "file"; data: ArrayBuffer; contentType: string; fileName: string; publicUrl: string },
+): Promise<Pick<ChatMessageDoc, "via" | "externalId" | "webhookEventId">> {
+  const mode = assertCanReply(conv);
+  const opts = { humanAgent: mode === "human_agent" };
+  if (conv.channel === "messenger") return sentResult(await sendMetaUpload(conv.externalId, file, opts), mode);
+  const message =
+    file.type === "image" ? { attachment: { type: "image", payload: { url: file.publicUrl } } } : { text: `📎 ${file.fileName}\n${file.publicUrl}` };
+  return sentResult(await sendMetaMessage(conv.externalId, message, opts), mode);
+}
+
+function assertCanReply(conv: ChatConversationDoc) {
   const mode = metaReplyMode(conv.lastInboundAt);
   if (mode === "closed") {
     throw new ApiError(409, "window_closed", "ลูกค้าทักมานานเกิน 7 วัน — Meta ไม่อนุญาตให้ร้านส่งข้อความก่อน รอให้ลูกค้าทักกลับมา");
   }
-  const res = await sendMetaText(conv.externalId, text, { humanAgent: mode === "human_agent" });
+  return mode;
+}
+
+function sentResult(res: Awaited<ReturnType<typeof sendMetaText>>, mode: "response" | "human_agent") {
   if (!res.ok) {
     const { code, error_subcode: sub, message } = res.error;
     const msg =

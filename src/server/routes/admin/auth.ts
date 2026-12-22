@@ -7,7 +7,9 @@ import {
   checkLoginRate,
   clearLoginFailures,
   createUser,
+  currentSessionId,
   currentUser,
+  hashPassword,
   endSession,
   invalidateSessionCache,
   publicUser,
@@ -76,9 +78,25 @@ authRoutes.get("/me", async (c) => {
 /* ---------- พนักงาน (เฉพาะเจ้าของร้าน) ---------- */
 
 authRoutes.get("/users", requireAdmin, requireOwner, async (c) => {
-  const { users } = await cols();
-  const list = await users.find().sort({ createdAt: 1 }).toArray();
-  return c.json({ users: list.map(publicUser) });
+  const { users, sessions } = await cols();
+  const [list, activity] = await Promise.all([
+    users.find().sort({ createdAt: 1 }).toArray(),
+    sessions
+      .aggregate<{ _id: string; lastLoginAt: Date; active: number }>([
+        { $match: { expiresAt: { $gt: new Date() } } },
+        { $group: { _id: "$userId", lastLoginAt: { $max: "$createdAt" }, active: { $sum: 1 } } },
+      ])
+      .toArray(),
+  ]);
+  const byUser = new Map(activity.map((a) => [a._id, a]));
+  return c.json({
+    users: list.map((u) => ({
+      ...publicUser(u),
+      createdAt: u.createdAt.toISOString(),
+      lastLoginAt: byUser.get(u._id)?.lastLoginAt.toISOString() ?? null,
+      activeSessions: byUser.get(u._id)?.active ?? 0,
+    })),
+  });
 });
 
 authRoutes.post("/users", requireAdmin, requireOwner, async (c) => {
@@ -90,11 +108,48 @@ authRoutes.post("/users", requireAdmin, requireOwner, async (c) => {
   return c.json({ user: publicUser(user) }, 201);
 });
 
+/** แก้ชื่อ / สิทธิ์ — ห้ามเปลี่ยนสิทธิ์ตัวเอง และร้านต้องเหลือเจ้าของอย่างน้อย 1 คน */
+authRoutes.patch("/users/:id", requireAdmin, requireOwner, async (c) => {
+  const id = c.req.param("id");
+  const body = parse(
+    z.object({ name: z.string().trim().min(1).max(60).optional(), role: z.enum(["owner", "staff"]).optional() }).strict(),
+    await c.req.json(),
+  );
+  const { users } = await cols();
+  const target = await users.findOne({ _id: id });
+  if (!target) throw new ApiError(404, "not_found", "ไม่พบผู้ใช้");
+  if (body.name === undefined && body.role === undefined) return c.json({ user: publicUser(target) });
+  if (body.role && body.role !== target.role) {
+    if (id === c.get("user")._id) throw new ApiError(400, "self_role", "เปลี่ยนสิทธิ์ของตัวเองไม่ได้");
+    if (target.role === "owner" && (await users.countDocuments({ role: "owner" })) <= 1) {
+      throw new ApiError(400, "last_owner", "ร้านต้องมีเจ้าของอย่างน้อย 1 คน");
+    }
+  }
+  const updated = await users.findOneAndUpdate({ _id: id }, { $set: body }, { returnDocument: "after" });
+  invalidateSessionCache(); // สิทธิ์ใหม่มีผลทันที
+  return c.json({ user: publicUser(updated!) });
+});
+
+/** ตั้งรหัสผ่านใหม่ — ผู้ใช้นั้นหลุดจากทุกเครื่อง (ยกเว้นเครื่องที่กำลังใช้ ถ้าเปลี่ยนของตัวเอง) */
+authRoutes.post("/users/:id/password", requireAdmin, requireOwner, async (c) => {
+  const id = c.req.param("id");
+  const body = parse(z.object({ password: passwordSchema }).strict(), await c.req.json());
+  const { users, sessions } = await cols();
+  const r = await users.updateOne({ _id: id }, { $set: { passwordHash: await hashPassword(body.password) } });
+  if (r.matchedCount === 0) throw new ApiError(404, "not_found", "ไม่พบผู้ใช้");
+  const keep = id === c.get("user")._id ? currentSessionId(c) : null;
+  await sessions.deleteMany(keep ? { userId: id, _id: { $ne: keep } } : { userId: id });
+  invalidateSessionCache();
+  return c.json({ ok: true });
+});
+
 authRoutes.delete("/users/:id", requireAdmin, requireOwner, async (c) => {
   const id = c.req.param("id");
   if (id === c.get("user")._id) throw new ApiError(400, "self_delete", "ลบบัญชีตัวเองไม่ได้");
   const { users, sessions } = await cols();
-  await Promise.all([users.deleteOne({ _id: id }), sessions.deleteMany({ userId: id })]);
+  const r = await users.deleteOne({ _id: id });
+  if (r.deletedCount === 0) throw new ApiError(404, "not_found", "ไม่พบผู้ใช้");
+  await sessions.deleteMany({ userId: id });
   invalidateSessionCache(); // ผู้ใช้ที่ถูกลบต้องหลุดทันที
   return c.json({ ok: true });
 });

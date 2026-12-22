@@ -83,7 +83,7 @@ async function ensureIndexes(db: Db) {
     db.collection("orders").createIndex({ "customer.phone": 1 }),
     db.collection("users").createIndex({ username: 1 }, { unique: true }),
     db.collection("sessions").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
-    db.collection("chat_conversations").createIndex({ "lastMessage.at": -1 }),
+    db.collection("chat_conversations").createIndex({ "lastMessage.at": -1, _id: -1 }),
     db.collection("chat_messages").createIndex({ conversationId: 1, at: -1, _id: -1 }),
     db.collection("chat_messages").createIndex(
       { webhookEventId: 1 },

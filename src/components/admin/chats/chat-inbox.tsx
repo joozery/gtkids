@@ -2,7 +2,7 @@
 
 import NextLink from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useDeferredValue, useEffect, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import { Button, Callout, Spinner, Text } from "@radix-ui/themes";
 import { Info, MessagesSquare } from "lucide-react";
 import { api } from "@/lib/api";
@@ -37,6 +37,33 @@ export function ChatInbox() {
     refreshInterval: 5_000,
     keepPreviousData: true,
   });
+  // หน้าถัดๆ ไปของรายการ (เลื่อนลงสุดแล้วโหลดเพิ่ม) — ผูกกับเงื่อนไขค้นหาปัจจุบัน
+  const listKey = sp.toString();
+  const [more, setMore] = useState<{ key: string; items: Conversation[]; cursor: string | null; loading: boolean }>({ key: "", items: [], cursor: null, loading: false });
+  const extra = more.key === listKey ? more : null;
+  const firstIds = new Set(data?.conversations.map((c) => c.id));
+  const conversations = data ? [...data.conversations, ...(extra?.items.filter((c) => !firstIds.has(c.id)) ?? [])] : undefined;
+  const nextCursor = extra && extra.items.length ? extra.cursor : (data?.nextCursor ?? null);
+  const listBusy = useRef(false); // กัน scroll event ยิงซ้อนก่อน state อัปเดต
+  const loadMoreList = useCallback(async () => {
+    if (!nextCursor || listBusy.current) return;
+    listBusy.current = true;
+    const key = listKey;
+    setMore((m) => ({ key, items: m.key === key ? m.items : [], cursor: m.key === key ? m.cursor : null, loading: true }));
+    try {
+      const res = await api<ListRes>(`/admin/chats?${key}${key ? "&" : ""}cursor=${encodeURIComponent(nextCursor)}`);
+      setMore((m) => {
+        if (m.key !== key) return m;
+        const ids = new Set(m.items.map((c) => c.id));
+        return { key, items: [...m.items, ...res.conversations.filter((c) => !ids.has(c.id))], cursor: res.nextCursor, loading: false };
+      });
+    } catch {
+      setMore((m) => (m.key === key ? { ...m, loading: false } : m));
+    } finally {
+      listBusy.current = false;
+    }
+  }, [nextCursor, listKey]);
+
   const ready = data?.channels;
   const noChannel = ready && !ready.line && !ready.messenger && !ready.instagram;
 
@@ -64,6 +91,10 @@ export function ChatInbox() {
       <div className={styles.inbox} data-full-bleed data-thread={Boolean(selected)} data-panel={selected ? panel : "closed"}>
         <ConversationList
           data={data}
+          conversations={conversations}
+          hasMore={Boolean(nextCursor)}
+          loadingMore={Boolean(extra?.loading)}
+          onLoadMore={loadMoreList}
           error={error}
           loading={isLoading}
           selected={selected}
@@ -109,9 +140,12 @@ function ConversationView({
   onTogglePanel: () => void;
   onClosePanel: () => void;
 }) {
-  const [limit, setLimit] = useState(50);
   const path = `/chats/${encodeURIComponent(id)}`;
-  const { data, error, mutate } = useAdmin<ThreadRes>(`${path}?limit=${limit}`, { refreshInterval: 3_000, keepPreviousData: true });
+  // หน้าล่าสุด 50 ข้อความ (โพลทุก 3 วิ) + ข้อความเก่าที่เลื่อนขึ้นไปโหลดเพิ่ม (เก็บไว้ในเครื่อง ไม่โพลซ้ำ)
+  const { data, error, mutate } = useAdmin<ThreadRes>(`${path}?limit=50`, { refreshInterval: 3_000, keepPreviousData: true });
+  const [older, setOlder] = useState<{ items: Message[]; hasMore: boolean } | null>(null);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const olderBusy = useRef(false); // กัน scroll event ยิงซ้อนก่อน state อัปเดต
   const [pending, setPending] = useState<Message[]>([]);
   const conv = data?.conversation;
   const unread = conv?.unread ?? 0;
@@ -130,6 +164,46 @@ function ConversationView({
       onChanged();
     } finally {
       setPending((p) => p.filter((m) => m !== temp));
+    }
+  }
+
+  async function loadOlder() {
+    const first = older?.items[0] ?? data?.messages[0];
+    if (!first || olderBusy.current) return;
+    olderBusy.current = true;
+    setLoadingOlder(true);
+    try {
+      const res = await api<ThreadRes>(`/admin${path}?limit=50&before=${encodeURIComponent(first.id)}`);
+      setOlder((o) => {
+        const have = new Set(o?.items.map((m) => m.id));
+        return { items: [...res.messages.filter((m) => !have.has(m.id)), ...(o?.items ?? [])], hasMore: res.hasMore };
+      });
+    } finally {
+      olderBusy.current = false;
+      setLoadingOlder(false);
+    }
+  }
+
+  async function sendFile(file: File) {
+    const temp: Message = {
+      id: `tmp-${Date.now()}`,
+      direction: "out",
+      type: file.type.startsWith("image/") ? "image" : "file",
+      mediaUrl: file.type.startsWith("image/") ? URL.createObjectURL(file) : undefined,
+      fileName: file.name,
+      at: new Date().toISOString(),
+      pending: true,
+    };
+    setPending((p) => [...p, temp]);
+    try {
+      const form = new FormData();
+      form.set("file", file);
+      await api(`/admin${path}/attachments`, { body: form });
+      await mutate();
+      onChanged();
+    } finally {
+      setPending((p) => p.filter((m) => m !== temp));
+      if (temp.mediaUrl) URL.revokeObjectURL(temp.mediaUrl);
     }
   }
 
@@ -162,9 +236,11 @@ function ConversationView({
       <section className={styles.thread}>
         <Thread
           conv={conv}
-          messages={[...data.messages, ...pending]}
-          hasMore={data.hasMore}
-          onLoadMore={() => setLimit((l) => Math.min(l + 50, 500))}
+          messages={merge(older?.items ?? [], data.messages, pending)}
+          hasMore={older ? older.hasMore : data.hasMore}
+          loadingMore={loadingOlder}
+          onLoadMore={loadOlder}
+          onSendFile={sendFile}
           onBack={onBack}
           onSend={send}
           onStatus={(status) => patch({ status })}
@@ -174,4 +250,11 @@ function ConversationView({
       <CustomerPanel conv={conv} onPatch={patch} onClose={onClosePanel} />
     </>
   );
+}
+
+/** รวมข้อความเก่า + หน้าล่าสุด + ที่กำลังส่ง (ตัดตัวซ้ำ) */
+function merge(older: Message[], latest: Message[], pending: Message[]) {
+  if (!older.length) return [...latest, ...pending];
+  const ids = new Set(latest.map((m) => m.id));
+  return [...older.filter((m) => !ids.has(m.id)), ...latest, ...pending];
 }
