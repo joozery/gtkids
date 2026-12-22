@@ -58,15 +58,26 @@ integrationRoutes.post("/line/test-notify", async (c) => {
 integrationRoutes.post("/meta/test", async (c) => {
   const { pageId, pageAccessToken } = await getIntegration("meta");
   if (!pageId || !pageAccessToken) throw new ApiError(400, "not_configured", "ต้องใส่ Page ID และ Page access token ก่อน");
-  const r = await graph<{ name?: string; instagram_business_account?: { id: string; username?: string } }>(
-    `/${encodeURIComponent(pageId)}?fields=name,instagram_business_account{id,username}`,
+  // ตรวจเฉพาะชื่อเพจก่อน (ไม่ต้องใช้สิทธิ์เพิ่ม) — ส่วน IG แยกเรียก เพราะฟิลด์นี้ต้องมี pages_read_engagement
+  const r = await graph<{ name?: string }>(`/${encodeURIComponent(pageId)}?fields=name`);
+  if (!r.ok || !r.data.name) {
+    const hint = r.ok
+      ? ""
+      : r.error.code === 100
+        ? " — ตรวจว่า Page ID เป็นเลขของเพจ (ไม่ใช่ App ID/ID โปรไฟล์ส่วนตัว) และ token เป็น Page access token ของเพจนี้"
+        : "";
+    throw new ApiError(400, "invalid_token", `Facebook ไม่ยอมรับข้อมูลนี้${r.ok ? "" : `: ${r.error.message}`}${hint}`);
+  }
+  const ig = await graph<{ instagram_business_account?: { id: string; username?: string } }>(
+    `/${encodeURIComponent(pageId)}?fields=instagram_business_account{id,username}`,
   );
-  if (!r.ok || !r.data.name) throw new ApiError(400, "invalid_token", `Facebook ไม่ยอมรับข้อมูลนี้${r.ok ? "" : `: ${r.error.message}`}`);
+  const igAccount = ig.ok ? (ig.data.instagram_business_account ?? null) : null;
   const fields = await getPageSubscription();
   return c.json({
     ok: true,
     page: { name: r.data.name },
-    instagram: r.data.instagram_business_account ?? null,
+    instagram: igAccount,
+    instagramLookup: ig.ok ? "ok" : "no_permission",
     subscribed: Boolean(fields?.includes("messages")),
   });
 });
