@@ -58,15 +58,13 @@ integrationRoutes.post("/line/test-notify", async (c) => {
 integrationRoutes.post("/meta/test", async (c) => {
   const { pageId, pageAccessToken } = await getIntegration("meta");
   if (!pageId || !pageAccessToken) throw new ApiError(400, "not_configured", "ต้องใส่ Page ID และ Page access token ก่อน");
-  // ตรวจเฉพาะชื่อเพจก่อน (ไม่ต้องใช้สิทธิ์เพิ่ม) — ส่วน IG แยกเรียก เพราะฟิลด์นี้ต้องมี pages_read_engagement
-  const r = await graph<{ name?: string }>(`/${encodeURIComponent(pageId)}?fields=name`);
-  if (!r.ok || !r.data.name) {
-    const hint = r.ok
-      ? ""
-      : r.error.code === 100
-        ? " — ตรวจว่า Page ID เป็นเลขของเพจ (ไม่ใช่ App ID/ID โปรไฟล์ส่วนตัว) และ token เป็น Page access token ของเพจนี้"
-        : "";
-    throw new ApiError(400, "invalid_token", `Facebook ไม่ยอมรับข้อมูลนี้${r.ok ? "" : `: ${r.error.message}`}${hint}`);
+  // /me กับ Page token = ตัวเพจเอง และไม่ต้องใช้ pages_read_engagement — ใช้เทียบ id กับ Page ID ที่กรอกด้วย
+  const r = await graph<{ id?: string; name?: string }>("/me?fields=id,name");
+  if (!r.ok || !r.data.id) {
+    throw new ApiError(400, "invalid_token", `Facebook ไม่ยอมรับ token นี้${r.ok ? "" : `: ${r.error.message}`} — ตรวจว่าเป็น Page access token (ปุ่ม “สร้าง” ข้างชื่อเพจ) และไม่มีช่องว่างต่อท้าย`);
+  }
+  if (r.data.id !== pageId) {
+    throw new ApiError(400, "page_mismatch", `token นี้เป็นของเพจ “${r.data.name ?? r.data.id}” (ID ${r.data.id}) แต่ Page ID ที่กรอกคือ ${pageId} — ใช้ ID และ token ของเพจเดียวกัน`);
   }
   const ig = await graph<{ instagram_business_account?: { id: string; username?: string } }>(
     `/${encodeURIComponent(pageId)}?fields=instagram_business_account{id,username}`,
@@ -75,7 +73,7 @@ integrationRoutes.post("/meta/test", async (c) => {
   const fields = await getPageSubscription();
   return c.json({
     ok: true,
-    page: { name: r.data.name },
+    page: { name: r.data.name ?? r.data.id },
     instagram: igAccount,
     instagramLookup: ig.ok ? "ok" : "no_permission",
     subscribed: Boolean(fields?.includes("messages")),
