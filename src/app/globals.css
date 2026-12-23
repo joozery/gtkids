@@ -62,15 +62,7 @@ html:has(.site)::-webkit-scrollbar { display: none; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* เลื่อนถึงแล้วค่อยเลื่อนขึ้น + จางเข้า (เบราว์เซอร์ที่ไม่รองรับจะแสดงปกติ) */
-  @supports (animation-timeline: view()) {
-    .site-main .rt-Section,
-    .site-main .reveal {
-      animation: fade-up linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 35%;
-    }
-  }
+  /* เลื่อนเข้าฉากตอนเลื่อนถึง: ใช้ Framer Motion (components/motion/reveal.tsx) */
 
   /* hero เข้าฉากตอนโหลดหน้า */
   .site-main section[class*="hero"] { animation: fade-in 0.6s ease-out both; }

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import NextLink from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -161,7 +162,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       <NextLink href="/admin" className={styles.brand} aria-label="GT Kids หลังบ้าน">
         <span className={styles.brandMark}>GT</span>
         <span className={styles.brandText}>
-          GT Kids
+          <span className={styles.brandLogo}>
+            <Image src="/images/logo.png" alt="GT Kids" width={210} height={98} priority />
+          </span>
           <small>หลังบ้านร้านค้า</small>
         </span>
       </NextLink>

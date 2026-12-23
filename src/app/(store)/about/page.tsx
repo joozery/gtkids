@@ -4,6 +4,7 @@ import NextLink from "next/link";
 import { Container } from "@radix-ui/themes";
 import { ArrowRight, Feather, Heart, MessageCircle, Smile } from "lucide-react";
 import { site } from "@/lib/site";
+import { Reveal, Stagger, StaggerItem } from "@/components/motion/reveal";
 import { FeatureStrip } from "@/components/common/feature-strip";
 import styles from "@/components/info/about.module.css";
 
@@ -29,7 +30,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <section className={styles.section}>
+      <Reveal><section className={styles.section}>
         <div className={styles.story}>
           <div>
             <div className={styles.head}>
@@ -47,29 +48,31 @@ export default function AboutPage() {
             <span>{site.tagline}</span>
           </blockquote>
         </div>
-      </section>
+      </section></Reveal>
 
       <section className={styles.section}>
+        <Reveal>
         <div className={styles.head}>
           <small>สิ่งที่เราใส่ใจ</small>
           <h2>ทำไมคุณพ่อคุณแม่เลือก {site.name}</h2>
         </div>
-        <ul className={styles.values}>
+        </Reveal>
+        <Stagger className={styles.values} stagger={0.1}>
           {VALUES.map((v) => (
-            <li key={v.title} className={styles.value}>
+            <StaggerItem key={v.title} className={styles.value} lift>
               <span className={styles.valueIcon}><v.icon size={24} aria-hidden /></span>
               <b>{v.title}</b>
               <span>{v.text}</span>
-            </li>
+            </StaggerItem>
           ))}
-        </ul>
+        </Stagger>
       </section>
 
       <section className={styles.section}>
         <FeatureStrip />
       </section>
 
-      <div className={styles.cta}>
+      <Reveal><div className={styles.cta}>
         <div>
           <b>มีคำถาม หรืออยากให้ช่วยเลือกไซส์?</b>
           <span>ทักมาคุยกับเราได้เลย ยินดีให้คำแนะนำ</span>
@@ -78,7 +81,7 @@ export default function AboutPage() {
           <NextLink href="/products" className={`${styles.btn} ${styles.btnMain}`}>เลือกซื้อสินค้า <ArrowRight size={16} aria-hidden /></NextLink>
           <NextLink href="/contact" className={`${styles.btn} ${styles.btnGhost}`}><MessageCircle size={16} aria-hidden /> ติดต่อเรา</NextLink>
         </div>
-      </div>
+      </div></Reveal>
     </Container>
   );
 }

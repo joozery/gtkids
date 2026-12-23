@@ -1,4 +1,5 @@
 import { Container, Section } from "@radix-ui/themes";
+import { Reveal } from "@/components/motion/reveal";
 import { Hero } from "@/components/home/hero";
 import { CategoryStrip } from "@/components/home/category-strip";
 import { PromoBanner } from "@/components/home/promo-banner";
@@ -14,28 +15,28 @@ export default function HomePage() {
     <Container size="4" px="4">
       <Hero />
       <Section size="1" pb="0">
-        <CategoryStrip />
+        <Reveal><CategoryStrip /></Reveal>
       </Section>
       <Section size="1" pb="0">
-        <PromoBanner />
+        <Reveal><PromoBanner /></Reveal>
       </Section>
       <Section size="2" pb="0">
-        <BestSellers />
+        <Reveal><BestSellers /></Reveal>
       </Section>
       <Section size="2" pb="0">
-        <ShopByCategory />
+        <Reveal><ShopByCategory /></Reveal>
       </Section>
       <Section size="2" pb="0">
-        <AboutSection />
+        <Reveal><AboutSection /></Reveal>
       </Section>
       <Section size="2" pb="0">
-        <SizeGuideSection />
+        <Reveal><SizeGuideSection /></Reveal>
       </Section>
       <Section size="2" pb="0">
-        <FaqSection />
+        <Reveal><FaqSection /></Reveal>
       </Section>
       <Section size="2" pb="0">
-        <FeatureStrip />
+        <Reveal><FeatureStrip /></Reveal>
       </Section>
     </Container>
   );

@@ -85,13 +85,31 @@
 }
 .brandText {
   display: flex;
+  flex: 1;
   flex-direction: column;
+  align-items: stretch;
+  text-align: center;
   font-size: 17px;
   font-weight: 800;
   line-height: 1.15;
   white-space: nowrap;
 }
+/* โลโก้อยู่บนการ์ดขาว เพราะไฟล์โลโก้พื้นขาว ส่วน sidebar เป็นสีเข้ม */
+.brandLogo {
+  display: block;
+  width: 100%;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: #fff;
+}
+.brandLogo img {
+  display: block;
+  width: auto;
+  height: 40px;
+  margin: 0 auto;
+}
 .brandText small {
+  margin-top: 6px;
   font-size: 11px;
   font-weight: 400;
   opacity: 0.65;
@@ -192,6 +210,9 @@
 .sidebarInner[data-mini="true"] .brand {
   justify-content: center;
   padding-inline: 0;
+}
+.sidebarInner:not([data-mini="true"]) .brandMark {
+  display: none;
 }
 .sidebarInner[data-mini="true"] .brandText,
 .sidebarInner[data-mini="true"] .storeLabel,

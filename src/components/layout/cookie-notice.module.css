@@ -1,0 +1,32 @@
+.notice {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 39;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 460px;
+  padding: 14px 16px;
+  border: 1px solid var(--gray-a4);
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 14px 36px rgb(22 53 122 / 0.2);
+}
+.icon {
+  display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center;
+  width: 42px; height: 42px; border-radius: 14px; background: var(--brand-50); color: var(--brand-800);
+}
+.notice p { flex: 1; margin: 0; color: var(--gray-11); font-size: 13px; line-height: 1.5; }
+.notice a { color: var(--brand-800); font-weight: 600; white-space: nowrap; }
+.btn {
+  flex-shrink: 0; padding: 10px 16px; border: 0; border-radius: 999px;
+  background: var(--brand-800); color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+@media (max-width: 520px) {
+  /* เว้นขวาให้ปุ่มติดต่อลอย */
+  .notice { left: 12px; right: 72px; bottom: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); flex-wrap: wrap; padding: 12px; }
+  .icon { display: none; }
+  .btn { flex: 1 0 100%; padding: 12px; }
+}
