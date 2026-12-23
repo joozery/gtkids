@@ -6,7 +6,7 @@ import type { OrderDoc } from "../types";
 import type { ContactChannel, OrderItem, OrderStatus, PaymentMethod, ShippingAddress } from "@/lib/types";
 import { orderStatusLabel } from "@/lib/types";
 import { formatPrice } from "@/lib/format";
-import { codFeeFor, fmtPercent } from "@/lib/cod";
+import { codFeeFor } from "@/lib/cod";
 import { getSettings, shippingFeeFor, storeStatus } from "./settings";
 import { releaseStock, reserveStock } from "./stock";
 import { notifyLine } from "./line";
@@ -93,7 +93,7 @@ export async function createOrder(input: CreateOrderInput) {
     ...(isCod ? {} : { expiresAt: new Date(now.getTime() + settings.paymentTimeoutMin * 60_000) }),
     history: [
       isCod
-        ? { status: "paid" as const, at: now, note: `เก็บเงินปลายทาง (ค่าธรรมเนียม ${settings.payment.cod.feeMode === "fixed" ? "คงที่" : `${fmtPercent(settings.payment.cod.feePercent)}%`} = ${formatPrice(codFee)})` }
+        ? { status: "paid" as const, at: now, note: `เก็บเงินปลายทาง (ค่าธรรมเนียม ${formatPrice(codFee)})` }
         : { status: "pending_payment" as const, at: now },
     ],
     createdAt: now,

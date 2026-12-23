@@ -84,44 +84,54 @@ export function PaymentSettings() {
                 <>
                   <div className={styles.grid2}>
                     <div>
-                      <Text as="div" size="2" mb="1" weight="medium">ค่าธรรมเนียม COD</Text>
-                      <SegmentedControl.Root size="2" value={p.cod.feeMode} onValueChange={(v) => setCod({ feeMode: v as "percent" | "fixed" })} style={{ width: "100%", marginBottom: 8 }}>
-                        <SegmentedControl.Item value="percent">เป็น % ของยอด</SegmentedControl.Item>
-                        <SegmentedControl.Item value="fixed">เป็นจำนวนเงิน (บาท)</SegmentedControl.Item>
-                      </SegmentedControl.Root>
-                      {p.cod.feeMode === "percent" ? (
-                        <TextField.Root
-                          type="number"
-                          inputMode="decimal"
-                          min={0}
-                          max={50}
-                          step="0.5"
-                          aria-label="ค่าธรรมเนียม COD เป็นเปอร์เซ็นต์"
-                          value={String(p.cod.feePercent)}
-                          onChange={(e) => setCod({ feePercent: e.target.value === "" ? 0 : Math.max(0, Number(e.target.value)) })}
-                        >
-                          <TextField.Slot side="right">%</TextField.Slot>
-                        </TextField.Root>
-                      ) : (
-                        <TextField.Root
-                          type="number"
-                          inputMode="numeric"
-                          min={0}
-                          max={10000}
-                          step="1"
-                          aria-label="ค่าธรรมเนียม COD เป็นบาท"
-                          value={String(p.cod.feeFixed)}
-                          onChange={(e) => setCod({ feeFixed: e.target.value === "" ? 0 : Math.max(0, Math.round(Number(e.target.value))) })}
-                        >
-                          <TextField.Slot side="right">บาท</TextField.Slot>
-                        </TextField.Root>
-                      )}
+                      <Text as="div" size="2" mb="1" weight="medium">{p.cod.tierEnabled ? `ยอดต่ำกว่า ฿${p.cod.tierThreshold.toLocaleString("th-TH")}` : "ค่าธรรมเนียม COD"}</Text>
+                      <RateInput
+                        mode={p.cod.feeMode}
+                        percent={p.cod.feePercent}
+                        fixed={p.cod.feeFixed}
+                        label="ค่าธรรมเนียม COD"
+                        onChange={(r) => setCod({ feeMode: r.mode, feePercent: r.percent, feeFixed: r.fixed })}
+                      />
                     </div>
                     <FormField label="ข้อความอธิบายที่ลูกค้าเห็น" placeholder="เช่น ชำระเงินสดกับพนักงานขนส่ง" maxLength={200} value={p.cod.note} onChange={(e) => setCod({ note: e.target.value })} />
                   </div>
+                  <Flex align="center" gap="2" mt="3">
+                    <Switch checked={p.cod.tierEnabled} onCheckedChange={(tierEnabled) => setCod({ tierEnabled })} aria-label="ตั้งอัตราตามยอดสั่งซื้อ" />
+                    <Text size="2" weight="medium">ตั้งอัตราต่างกันตามยอดสั่งซื้อ</Text>
+                  </Flex>
+                  {p.cod.tierEnabled && (
+                    <div className={styles.grid2} style={{ marginTop: 12 }}>
+                      <div>
+                        <Text as="div" size="2" mb="1" weight="medium">ยอดตั้งแต่ (บาท) ขึ้นไปใช้อัตราที่สอง</Text>
+                        <TextField.Root
+                          type="number"
+                          inputMode="numeric"
+                          min={1}
+                          step="1"
+                          aria-label="ยอดเกณฑ์ COD"
+                          value={String(p.cod.tierThreshold)}
+                          onChange={(e) => setCod({ tierThreshold: e.target.value === "" ? 0 : Math.max(0, Math.round(Number(e.target.value))) })}
+                        >
+                          <TextField.Slot side="right">บาท</TextField.Slot>
+                        </TextField.Root>
+                      </div>
+                      <div>
+                        <Text as="div" size="2" mb="1" weight="medium">ยอดตั้งแต่ ฿{p.cod.tierThreshold.toLocaleString("th-TH")} ขึ้นไป</Text>
+                        <RateInput
+                          mode={p.cod.tierMode}
+                          percent={p.cod.tierPercent}
+                          fixed={p.cod.tierFixed}
+                          label="ค่าธรรมเนียม COD (ยอดสูง)"
+                          onChange={(r) => setCod({ tierMode: r.mode, tierPercent: r.percent, tierFixed: r.fixed })}
+                        />
+                      </div>
+                    </div>
+                  )}
                   <Hint>
-                    {p.cod.feeMode === "percent" ? "คิดจาก (ค่าสินค้า + ค่าส่ง) ปัดขึ้นเป็นบาทเต็ม" : "คิดคงที่ต่อ 1 ออเดอร์ ไม่ว่ายอดเท่าไร"} ลูกค้าจะเห็น “COD {codFeeBadge(p.cod)}” ตอนเลือกวิธีชำระเงิน
-                    · ตัวอย่าง: ออเดอร์ 500 + ส่ง 50 → ค่าธรรมเนียม ฿{codFeeFor(550, p.cod)} → เก็บปลายทาง ฿{550 + codFeeFor(550, p.cod)}
+                    {p.cod.tierEnabled ? "เกณฑ์วัดจาก (ค่าสินค้า + ค่าส่ง) · แบบ % ปัดขึ้นเป็นบาทเต็ม" : p.cod.feeMode === "percent" ? "คิดจาก (ค่าสินค้า + ค่าส่ง) ปัดขึ้นเป็นบาทเต็ม" : "คิดคงที่ต่อ 1 ออเดอร์ ไม่ว่ายอดเท่าไร"} ลูกค้าจะเห็น “COD {codFeeBadge(p.cod)}” ตอนเลือกวิธีชำระเงิน
+                    {(p.cod.tierEnabled ? [550, p.cod.tierThreshold + 50] : [550]).map((b) => (
+                      <span key={b}> · ตัวอย่าง: ยอด ฿{b} → ค่าธรรมเนียม ฿{codFeeFor(b, p.cod)} → เก็บปลายทาง ฿{b + codFeeFor(b, p.cod)}</span>
+                    ))}
                   </Hint>
                 </>
               ) : (
@@ -136,5 +146,38 @@ export function PaymentSettings() {
         );
       }}
     </SectionPage>
+  );
+}
+
+function RateInput({ mode, percent, fixed, label, onChange }: {
+  mode: "percent" | "fixed"; percent: number; fixed: number; label: string;
+  onChange: (r: { mode: "percent" | "fixed"; percent: number; fixed: number }) => void;
+}) {
+  return (
+    <>
+      <SegmentedControl.Root size="2" value={mode} onValueChange={(v) => onChange({ mode: v as "percent" | "fixed", percent, fixed })} style={{ width: "100%", marginBottom: 8 }}>
+        <SegmentedControl.Item value="percent">เป็น % ของยอด</SegmentedControl.Item>
+        <SegmentedControl.Item value="fixed">เป็นจำนวนเงิน (บาท)</SegmentedControl.Item>
+      </SegmentedControl.Root>
+      {mode === "percent" ? (
+        <TextField.Root
+          type="number" inputMode="decimal" min={0} max={50} step="0.5"
+          aria-label={`${label} เป็นเปอร์เซ็นต์`}
+          value={String(percent)}
+          onChange={(e) => onChange({ mode, fixed, percent: e.target.value === "" ? 0 : Math.max(0, Number(e.target.value)) })}
+        >
+          <TextField.Slot side="right">%</TextField.Slot>
+        </TextField.Root>
+      ) : (
+        <TextField.Root
+          type="number" inputMode="numeric" min={0} max={10000} step="1"
+          aria-label={`${label} เป็นบาท`}
+          value={String(fixed)}
+          onChange={(e) => onChange({ mode, percent, fixed: e.target.value === "" ? 0 : Math.max(0, Math.round(Number(e.target.value))) })}
+        >
+          <TextField.Slot side="right">บาท</TextField.Slot>
+        </TextField.Root>
+      )}
+    </>
   );
 }

@@ -11,7 +11,7 @@ export type AdminSettings = {
   payment: {
     promptpay: { enabled: boolean; id: string; name: string };
     bank: { enabled: boolean; bankName: string; accountName: string; accountNo: string };
-    cod: { enabled: boolean; feeMode: "percent" | "fixed"; feePercent: number; feeFixed: number; note: string };
+    cod: { enabled: boolean; feeMode: "percent" | "fixed"; feePercent: number; feeFixed: number; note: string; tierEnabled: boolean; tierThreshold: number; tierMode: "percent" | "fixed"; tierPercent: number; tierFixed: number };
   };
   sender: { name: string; phone: string; address: string };
   sizeChart: SizeChart;

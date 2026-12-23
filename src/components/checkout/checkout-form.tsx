@@ -8,7 +8,7 @@ import { Badge, Button, Callout, Card, Flex, Grid, Heading, RadioCards, Select, 
 import { AlertCircle, Banknote, Landmark, QrCode } from "lucide-react";
 import { api } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
-import { codFeeBadge, codFeeFor } from "@/lib/cod";
+import { codFeeBadge, codFeeFor, codTierNote } from "@/lib/cod";
 import { saveMyOrder, orderUrl } from "@/lib/my-orders";
 import { useLocalStorage } from "@/lib/use-local-storage";
 import type { ContactChannel, PaymentMethod } from "@/lib/types";
@@ -108,8 +108,8 @@ export function CheckoutForm() {
       value: "cod" as const,
       label: "เก็บเงินปลายทาง (COD)",
       icon: Banknote,
-      badge: codFeeBadge(settings.payment.cod),
-      hint: settings.payment.cod.note,
+      badge: codFeeBadge(settings.payment.cod, quote ? quote.subtotal + quote.shippingFee : undefined),
+      hint: [settings.payment.cod.note, codTierNote(settings.payment.cod)].filter(Boolean).join(" · "),
     },
   ].filter(Boolean) as { value: PaymentMethod; label: string; icon: typeof QrCode; badge?: string; hint?: string }[];
   const paymentMethod = methods.some((m) => m.value === draft.paymentMethod) ? draft.paymentMethod : methods[0]?.value;
