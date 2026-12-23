@@ -73,6 +73,13 @@ export function publicUrl(key: string) {
   return isR2Configured() ? `${r2.publicUrl}/${key}` : `/api/uploads/local/${key}`;
 }
 
+/** อ่านไฟล์สลิปฝั่ง server (ส่งไปตรวจกับ Slip2Go) */
+export async function readSlipFile(key: string): Promise<{ body: Buffer; type: string }> {
+  if (!isR2Configured()) return readLocal(key);
+  const res = await s3().send(new GetObjectCommand({ Bucket: bucketFor(key), Key: key }));
+  return { body: Buffer.from(await res.Body!.transformToByteArray()), type: res.ContentType ?? "image/jpeg" };
+}
+
 /** URL ชั่วคราวสำหรับแอดมินเปิดดูสลิป */
 export async function privateUrl(key: string) {
   if (isR2Configured()) {

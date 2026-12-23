@@ -1,0 +1,198 @@
+/* โหมดสแกน: การ์ดสีใหญ่ ปุ่มกดง่ายบนมือถือ */
+.layout {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+@media (min-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+.panel {
+  padding: 16px;
+  border: 1px solid var(--gray-a4);
+  border-radius: 20px;
+  background: #fff;
+}
+.panelTitle {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--gray-12);
+}
+
+/* ── เลือกโหมด ─────────────────────── */
+.modes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.mode {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 12px 6px;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  background: var(--gray-a2);
+  color: var(--gray-11);
+  font: inherit;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.15s;
+}
+.mode:active { transform: scale(0.97); }
+.mode b { font-size: 15px; }
+.mode small { font-size: 11px; opacity: 0.8; }
+.mode[data-active="true"][data-mode="in"] { background: var(--green-a3); border-color: var(--green-9); color: var(--green-11); }
+.mode[data-active="true"][data-mode="out"] { background: var(--red-a3); border-color: var(--red-9); color: var(--red-11); }
+.mode[data-active="true"][data-mode="check"] { background: var(--blue-a3); border-color: var(--blue-9); color: var(--blue-11); }
+
+/* ── กล้อง ───────────────────────── */
+.viewport {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border-radius: 18px;
+  background: #0b1020;
+}
+.viewport video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: rgb(255 255 255 / 0.7);
+  font-size: 13px;
+  text-align: center;
+}
+.frame {
+  position: absolute;
+  inset: 14% 12%;
+  pointer-events: none;
+}
+.frame i {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border: 4px solid #fff;
+  border-radius: 6px;
+}
+.frame i:nth-child(1) { top: 0; left: 0; border-right: 0; border-bottom: 0; }
+.frame i:nth-child(2) { top: 0; right: 0; border-left: 0; border-bottom: 0; }
+.frame i:nth-child(3) { bottom: 0; left: 0; border-right: 0; border-top: 0; }
+.frame i:nth-child(4) { bottom: 0; right: 0; border-left: 0; border-top: 0; }
+.frame[data-mode="in"] i { border-color: var(--green-9); }
+.frame[data-mode="out"] i { border-color: var(--red-9); }
+.frame[data-mode="check"] i { border-color: var(--blue-9); }
+.laser {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #fff, transparent);
+  box-shadow: 0 0 12px 2px rgb(255 255 255 / 0.6);
+  animation: laser 2.2s ease-in-out infinite alternate;
+}
+@keyframes laser { to { top: 100%; } }
+@media (prefers-reduced-motion: reduce) {
+  .laser { animation: none; top: 50%; }
+}
+.camBtn { margin-top: 12px; }
+
+/* ── พิมพ์/ยิงรหัส ───────────────── */
+.manual { margin-top: 14px; }
+.hint { margin: 6px 2px 0; color: var(--gray-10); font-size: 12px; }
+
+/* ── ผลลัพธ์ ───────────────────────── */
+.result {
+  position: relative;
+  overflow: hidden;
+  padding: 16px;
+  border: 2px solid var(--gray-a4);
+  border-radius: 20px;
+  background: #fff;
+  animation: pop 0.25s ease-out;
+}
+@keyframes pop { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
+.result[data-mode="in"] { border-color: var(--green-8); background: linear-gradient(#fff, var(--green-a2)); }
+.result[data-mode="out"] { border-color: var(--red-8); background: linear-gradient(#fff, var(--red-a2)); }
+.result[data-mode="check"] { border-color: var(--blue-8); background: linear-gradient(#fff, var(--blue-a2)); }
+.resultTop { display: flex; align-items: center; gap: 12px; }
+.thumb {
+  position: relative;
+  flex-shrink: 0;
+  width: 72px;
+  height: 72px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--brand-50);
+}
+.info { min-width: 0; flex: 1; }
+.info a { color: var(--gray-12); font-weight: 600; text-decoration: none; }
+.info a:hover { color: var(--brand-800); }
+.info small { display: block; margin-top: 2px; color: var(--gray-11); font-size: 12px; }
+.stock { text-align: right; }
+.stock small { display: block; color: var(--gray-11); font-size: 12px; }
+.stock b { font-size: 40px; line-height: 1; color: var(--brand-900); }
+.delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.delta[data-sign="+"] { background: var(--green-a3); color: var(--green-11); }
+.delta[data-sign="-"] { background: var(--red-a3); color: var(--red-11); }
+.low { margin-left: 8px; }
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 28px 12px;
+  color: var(--gray-10);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* ── สรุปรอบนี้ ────────────────────── */
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.stat {
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--gray-a2);
+  text-align: center;
+}
+.stat small { display: block; color: var(--gray-11); font-size: 11px; }
+.stat b { font-size: 22px; }
+.stat[data-k="in"] b { color: var(--green-11); }
+.stat[data-k="out"] b { color: var(--red-11); }
+.logHead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.logHead h2 { margin: 0; font-size: 14px; font-weight: 600; }
+.logList { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.logItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--gray-a3);
+  font-size: 13px;
+}
+.logItem:first-child { border-top: 0; }
+.logName { min-width: 0; flex: 1; }
+.logName b { display: block; overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.logName small { color: var(--gray-10); font-size: 11px; }
+.logAfter { display: flex; flex-shrink: 0; align-items: center; gap: 8px; }

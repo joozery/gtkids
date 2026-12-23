@@ -9,6 +9,7 @@ import { formatPrice } from "@/lib/format";
 import { getSettings, shippingFeeFor, storeStatus } from "./settings";
 import { releaseStock, reserveStock } from "./stock";
 import { notifyLine } from "./line";
+import { checkSlip, isTransRefUsed, slip2goConfig } from "./slip2go";
 import { bangkokParts } from "./time";
 
 export type CreateOrderInput = {
@@ -181,10 +182,52 @@ export async function submitSlip(orderNo: string, token: string, slipKey: string
   const updated = await transition(orderNo, ["pending_payment", "payment_review"], "payment_review", {
     note: doc.status === "payment_review" ? "แนบสลิปใหม่" : "แนบสลิปแล้ว",
     set: { "payment.slipKey": slipKey, "payment.slipUploadedAt": new Date() },
-    unset: { expiresAt: "" },
+    unset: { expiresAt: "", "payment.slipCheck": "" },
   });
-  notifyLine(`💳 ลูกค้าแนบสลิปแล้ว ${orderNo}\nยอด ${formatPrice(updated.total)}\nกรุณาตรวจสอบในหลังบ้าน`);
-  return updated;
+  const checked = await verifySlipForOrder(updated, "Slip2Go");
+  if (checked.status !== "paid") {
+    const sc = checked.payment.slipCheck;
+    const flag = sc ? (sc.status === "invalid" ? `\n⚠️ ตรวจสลิปไม่ผ่าน: ${sc.message}` : sc.status === "error" ? `\n(ตรวจสลิปอัตโนมัติไม่ได้: ${sc.message})` : "") : "";
+    notifyLine(`💳 ลูกค้าแนบสลิปแล้ว ${orderNo}\nยอด ${formatPrice(updated.total)}${flag}\nกรุณาตรวจสอบในหลังบ้าน`);
+  }
+  return checked;
+}
+
+/**
+ * ตรวจสลิปด้วย Slip2Go แล้วบันทึกผลไว้ที่ออเดอร์ — ถ้าผ่านและเปิด “ยืนยันอัตโนมัติ” จะเปลี่ยนเป็นชำระแล้วทันที
+ * ไม่ผ่าน/ตรวจไม่ได้ → ออเดอร์ยังอยู่ที่ “รอตรวจสลิป” ให้แอดมินตัดสินใจ (ไม่ปฏิเสธเองเด็ดขาด)
+ */
+export async function verifySlipForOrder(doc: OrderDoc, by: string): Promise<OrderDoc> {
+  const cfg = await slip2goConfig();
+  if (!cfg.ready || !doc.payment.slipKey) return doc;
+  const result = await checkSlip(doc);
+  if (result.status === "valid" && result.transRef && (await isTransRefUsed(result.transRef, doc._id))) {
+    result.status = "invalid";
+    result.message = "สลิปนี้เคยใช้กับออเดอร์อื่นแล้ว (สลิปซ้ำ)";
+  }
+  const { orders } = await cols();
+  const slipKey = doc.payment.slipKey;
+  // ผูกกับ slipKey เดิม — ถ้าลูกค้าแนบใบใหม่ระหว่างรอผลตรวจ ผลเก่าจะไม่ทับ
+  const saved = await orders.findOneAndUpdate(
+    { _id: doc._id, "payment.slipKey": slipKey },
+    { $set: { "payment.slipCheck": result, updatedAt: new Date() } },
+    { returnDocument: "after" },
+  );
+  if (!saved) return doc;
+  if (result.status === "valid" && cfg.autoConfirm && saved.status === "payment_review") {
+    try {
+      const paid = await transition(doc._id, ["payment_review"], "paid", {
+        by,
+        note: `ยืนยันการชำระเงินอัตโนมัติ (ตรวจสลิปผ่าน อ้างอิง ${result.transRef ?? "-"})`,
+        set: { "payment.confirmedAt": new Date(), "payment.confirmedBy": by },
+      });
+      notifyLine(`✅ ตรวจสลิปผ่าน ยืนยันชำระเงินอัตโนมัติ ${doc._id}\nยอด ${formatPrice(paid.total)}`);
+      return paid;
+    } catch {
+      return saved; // แอดมินกดยืนยัน/ยกเลิกไปก่อนแล้ว
+    }
+  }
+  return saved;
 }
 
 export async function cancelOrder(orderNo: string, by: string, note?: string) {
@@ -203,7 +246,7 @@ export async function rejectSlip(orderNo: string, by: string, note?: string) {
     by,
     note: note || "สลิปไม่ถูกต้อง กรุณาแนบใหม่",
     set: { expiresAt: new Date(Date.now() + settings.paymentTimeoutMin * 60_000) },
-    unset: { "payment.slipKey": "", "payment.slipUploadedAt": "" },
+    unset: { "payment.slipKey": "", "payment.slipUploadedAt": "", "payment.slipCheck": "" },
   });
 }
 

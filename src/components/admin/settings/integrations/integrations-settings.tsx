@@ -6,6 +6,7 @@ import { useAdmin, type AdminUser } from "../../use-admin";
 import { Hint, LoadError, Loading, ReadOnlyNote, SectionHead, SettingsCard } from "../settings-ui";
 import { LineCard } from "./line-card";
 import { MetaCard } from "./meta-card";
+import { Slip2GoCard } from "./slip2go-card";
 import type { IntegrationsRes } from "./types";
 import styles from "../settings.module.css";
 
@@ -16,7 +17,7 @@ export function IntegrationsSettings() {
 
   return (
     <>
-      <SectionHead title="การเชื่อมต่อ" description="ตั้งค่า LINE และ Facebook / Instagram ได้จากที่นี่ ไม่ต้องแก้ไฟล์ .env — ค่าลับถูกเข้ารหัสก่อนเก็บ และไม่แสดงเต็มอีก" />
+      <SectionHead title="การเชื่อมต่อ" description="ตั้งค่า LINE, Facebook / Instagram และตรวจสลิป (Slip2Go) ได้จากที่นี่ ไม่ต้องแก้ไฟล์ .env — ค่าลับถูกเข้ารหัสก่อนเก็บ และไม่แสดงเต็มอีก" />
       {!data ? (
         error ? <LoadError message={error.message} retry={() => mutate()} retrying={isValidating} /> : <Loading />
       ) : (
@@ -30,6 +31,7 @@ export function IntegrationsSettings() {
           )}
           <LineCard data={data.line} owner={owner} onSaved={() => mutate()} />
           <MetaCard data={data.meta} owner={owner} onSaved={() => mutate()} />
+          <Slip2GoCard data={data.slip2go} owner={owner} onSaved={() => mutate()} />
           <SettingsCard
             icon={HardDrive}
             title="พื้นที่เก็บรูป (Cloudflare R2)"

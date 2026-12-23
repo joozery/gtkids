@@ -7,7 +7,7 @@ import type { ProviderId } from "./types";
 type Edits = Record<string, string | null | undefined>;
 export type Note = { ok: boolean; text: string };
 
-const SECRET_FIELDS: Record<ProviderId, string[]> = { line: ["channelAccessToken", "channelSecret"], meta: ["appSecret", "pageAccessToken"] };
+const SECRET_FIELDS: Record<ProviderId, string[]> = { line: ["channelAccessToken", "channelSecret"], meta: ["appSecret", "pageAccessToken"], slip2go: ["secretKey"] };
 
 /**
  * ฟอร์มของผู้ให้บริการ 1 ราย — เก็บเฉพาะช่องที่แก้ แล้ว PUT ไปทีเดียว

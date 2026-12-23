@@ -1,11 +1,11 @@
 import { Hono } from "hono";
 import type { Filter } from "mongodb";
 import { cols } from "../../db";
-import { notFound } from "../../errors";
+import { ApiError, notFound } from "../../errors";
 import { parse, z } from "../../validate";
 import type { AdminEnv } from "../../services/auth";
 import type { OrderDoc } from "../../types";
-import { cancelOrder, maybeExpireOrders, rejectSlip, transition } from "../../services/orders";
+import { cancelOrder, maybeExpireOrders, rejectSlip, transition, verifySlipForOrder } from "../../services/orders";
 import { privateUrl } from "../../services/storage";
 import { getSettings } from "../../services/settings";
 import { qrSvg } from "../../services/promptpay";
@@ -113,6 +113,16 @@ orderRoutes.post("/:no/confirm-payment", async (c) => {
     set: { "payment.confirmedAt": new Date(), "payment.confirmedBy": by(c) },
     unset: { expiresAt: "" },
   });
+  return c.json({ order: toAdminOrder(doc) });
+});
+
+/** ตรวจสลิปด้วย Slip2Go อีกครั้ง (เช่น หลังเติมโควต้า หรือครั้งก่อนตรวจไม่ได้) */
+orderRoutes.post("/:no/recheck-slip", async (c) => {
+  const { orders } = await cols();
+  const o = await orders.findOne({ _id: c.req.param("no") });
+  if (!o) throw notFound("คำสั่งซื้อ");
+  if (o.status !== "payment_review" || !o.payment.slipKey) throw new ApiError(409, "invalid_status", "ออเดอร์นี้ไม่ได้อยู่ในสถานะรอตรวจสลิป");
+  const doc = await verifySlipForOrder(o, by(c));
   return c.json({ order: toAdminOrder(doc) });
 });
 

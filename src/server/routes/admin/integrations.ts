@@ -6,18 +6,20 @@ import { FIELDS, getIntegration, getIntegrationForAdmin, newVerifyToken, saveInt
 import { getLineBotInfo, lineStatus, pushLine } from "../../services/line";
 import { getPageSubscription, graph, metaStatus, subscribePage } from "../../services/meta";
 import { canEncrypt } from "../../services/secrets";
+import { slip2goConfig } from "../../services/slip2go";
 import { isR2Configured } from "../../services/storage";
 
 export const integrationRoutes = new Hono<AdminEnv>();
 
-const providerSchema = z.enum(["line", "meta"]);
+const providerSchema = z.enum(["line", "meta", "slip2go"]);
 const fieldValue = z.string().max(1000).nullable().optional();
 
 integrationRoutes.get("/", async (c) => {
-  const [line, meta, status, mStatus] = await Promise.all([getIntegrationForAdmin("line"), getIntegrationForAdmin("meta"), lineStatus(), metaStatus()]);
+  const [line, meta, slip2go, status, mStatus, sCfg] = await Promise.all([getIntegrationForAdmin("line"), getIntegrationForAdmin("meta"), getIntegrationForAdmin("slip2go"), lineStatus(), metaStatus(), slip2goConfig()]);
   return c.json({
     line: { ...line, status },
     meta: { ...meta, status: mStatus },
+    slip2go: { ...slip2go, status: { ready: sCfg.ready } },
     r2: isR2Configured(),
     canEncrypt: canEncrypt(),
   });
@@ -52,6 +54,25 @@ integrationRoutes.post("/line/test-notify", async (c) => {
     throw new ApiError(400, "send_failed", res.error === "not_configured" ? "ยังไม่ได้ตั้งผู้รับแจ้งเตือน" : `ส่งไม่สำเร็จ: ${res.error}`);
   }
   return c.json({ ok: true });
+});
+
+/** ตรวจ Secret key ของ Slip2Go — ดึงข้อมูลบัญชี/โควต้าคงเหลือ */
+integrationRoutes.post("/slip2go/test", async (c) => {
+  const { ready, apiUrl, secretKey } = await slip2goConfig();
+  if (!ready) throw new ApiError(400, "not_configured", "ต้องใส่ API URL และ Secret key ก่อน");
+  let res: Response;
+  try {
+    res = await fetch(`${apiUrl}/api/account/info`, { headers: { Authorization: `Bearer ${secretKey}` }, signal: AbortSignal.timeout(15_000) });
+  } catch {
+    throw new ApiError(400, "unreachable", "เชื่อมต่อ API URL ไม่ได้ — ตรวจว่าคัดลอกมาครบ (ขึ้นต้นด้วย https://)");
+  }
+  const body = (await res.json().catch(() => ({}))) as { code?: string; message?: string; data?: Record<string, unknown> };
+  if (body.code === "401002" || body.code === "401001") throw new ApiError(400, "invalid_key", "Slip2Go ไม่ยอมรับ Secret key นี้ — ตรวจว่าคัดลอกถูกร้านและครบทั้งเส้น");
+  if (body.code === "401007") throw new ApiError(400, "ip_blocked", "Slip2Go บล็อก IP ของเซิร์ฟเวอร์ — ตั้ง IP Whitelist เป็น * (ทั้งหมด) เพราะ Vercel ไม่มี IP คงที่");
+  if (body.code === "401004") throw new ApiError(400, "expired", "แพ็กเกจ Slip2Go หมดอายุ");
+  if (!res.ok || body.code !== "200001") throw new ApiError(400, "test_failed", `Slip2Go ตอบกลับ ${body.code ?? `HTTP ${res.status}`}${body.message ? `: ${body.message}` : ""}`);
+  const d = body.data ?? {};
+  return c.json({ ok: true, tokenRemaining: d.tokenRemaining, quotaQrRemaining: d.quotaQrRemaining, estimatedQuotaSlip: d.estimatedQuotaSlip });
 });
 
 /** ตรวจ Page access token กับ Graph API — คืนชื่อเพจ, IG ที่ผูกไว้ และสถานะการรับข้อความ */

@@ -3,7 +3,8 @@ export type Provider = { fields: Record<string, AdminField>; updatedAt?: string;
 export type IntegrationsRes = {
   line: Provider & { status: { notify: boolean; chat: boolean } };
   meta: Provider & { status: { messenger: boolean; instagram: boolean } };
+  slip2go: Provider & { status: { ready: boolean } };
   r2: boolean;
   canEncrypt: boolean;
 };
-export type ProviderId = "line" | "meta";
+export type ProviderId = "line" | "meta" | "slip2go";

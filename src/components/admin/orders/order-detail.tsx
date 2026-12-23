@@ -27,6 +27,18 @@ import { CARRIERS } from "@/components/order/tracking-info";
 import { useAdmin } from "../use-admin";
 import { AdminPageHeader } from "../page-header";
 
+type SlipCheck = {
+  status: "valid" | "invalid" | "error";
+  message: string;
+  code?: string;
+  transRef?: string;
+  amount?: number;
+  paidAt?: string;
+  senderName?: string;
+  receiverName?: string;
+  checkedAt: string;
+};
+
 type AdminOrder = {
   orderNo: string;
   status: OrderStatus;
@@ -37,7 +49,7 @@ type AdminOrder = {
   customer: { name: string; phone: string; contact: { type: string; value: string } };
   address: { line1: string; subdistrict: string; district: string; province: string; postcode: string };
   note?: string;
-  payment: { method: "promptpay" | "bank"; slipKey?: string; slipUploadedAt?: string; confirmedAt?: string; confirmedBy?: string };
+  payment: { method: "promptpay" | "bank"; slipKey?: string; slipUploadedAt?: string; confirmedAt?: string; confirmedBy?: string; slipCheck?: SlipCheck };
   expiresAt?: string;
   shipping?: { carrier: string; trackingNo: string; shippedAt: string };
   history: { status: OrderStatus; at: string; by?: string; note?: string }[];
@@ -115,9 +127,11 @@ export function OrderDetail() {
                 <Flex direction="column" gap="2">
                   <Text size="2">ยอดที่ต้องชำระ <b>{formatPrice(o.total)}</b></Text>
                   {o.payment.slipUploadedAt && <Text size="1" color="gray">แนบเมื่อ {fmt(o.payment.slipUploadedAt)}</Text>}
+                  {o.payment.slipCheck && <SlipCheckResult check={o.payment.slipCheck} />}
                   {o.status === "payment_review" && (
                     <Flex gap="2" wrap="wrap">
                       <Button color="green" loading={busy === "confirm-payment"} onClick={() => act("confirm-payment")}>ยืนยันการชำระเงิน</Button>
+                      <Button variant="soft" color="gray" loading={busy === "recheck-slip"} onClick={() => act("recheck-slip")}>ตรวจสลิปอีกครั้ง</Button>
                       <ReasonDialog
                         trigger={<Button color="red" variant="soft">สลิปไม่ถูกต้อง</Button>}
                         title="แจ้งลูกค้าว่าสลิปไม่ถูกต้อง"
@@ -281,5 +295,27 @@ function ReasonDialog({
         </Flex>
       </AlertDialog.Content>
     </AlertDialog.Root>
+  );
+}
+
+/** ผลตรวจสลิปอัตโนมัติ (Slip2Go) */
+function SlipCheckResult({ check }: { check: SlipCheck }) {
+  const color = check.status === "valid" ? "green" : check.status === "invalid" ? "red" : "amber";
+  const title = check.status === "valid" ? "ตรวจสลิปผ่าน" : check.status === "invalid" ? "สลิปไม่ผ่านการตรวจ" : "ตรวจสลิปอัตโนมัติไม่ได้";
+  return (
+    <Callout.Root color={color} size="1">
+      <Callout.Text>
+        <b>{title}</b> — {check.message}
+        {(check.amount !== undefined || check.senderName || check.receiverName || check.transRef) && (
+          <>
+            <br />
+            {check.amount !== undefined && <>ยอดในสลิป {formatPrice(check.amount)} · </>}
+            {check.senderName && <>ผู้โอน {check.senderName} · </>}
+            {check.receiverName && <>ผู้รับ {check.receiverName} · </>}
+            {check.transRef && <>อ้างอิง {check.transRef}</>}
+          </>
+        )}
+      </Callout.Text>
+    </Callout.Root>
   );
 }

@@ -55,6 +55,19 @@ export type MovementDoc = {
   at: Date;
 };
 
+export type SlipCheck = {
+  /** valid = ผ่านทุกเงื่อนไข · invalid = ไม่ผ่าน (ดู code/message) · error = ตรวจไม่ได้ (ระบบ/โควต้า) */
+  status: "valid" | "invalid" | "error";
+  code?: string;
+  message: string;
+  transRef?: string;
+  amount?: number;
+  paidAt?: Date;
+  senderName?: string;
+  receiverName?: string;
+  checkedAt: Date;
+};
+
 export type OrderHistory = { status: OrderStatus; at: Date; by?: string; note?: string };
 
 export type OrderDoc = {
@@ -73,6 +86,8 @@ export type OrderDoc = {
     slipUploadedAt?: Date;
     confirmedAt?: Date;
     confirmedBy?: string;
+    /** ผลตรวจสลิปอัตโนมัติ (Slip2Go) */
+    slipCheck?: SlipCheck;
   };
   status: OrderStatus;
   expiresAt?: Date; // เฉพาะตอนรอชำระเงิน
@@ -162,7 +177,7 @@ export type ChatMessageDoc = {
 };
 
 /* ── การเชื่อมต่อภายนอก (LINE / Meta) — ตั้งจากหลังบ้าน ───────── */
-export type IntegrationProvider = "line" | "meta";
+export type IntegrationProvider = "line" | "meta" | "slip2go";
 
 export type IntegrationDoc = {
   _id: IntegrationProvider;

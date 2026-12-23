@@ -16,6 +16,12 @@ export const FIELDS = {
     channelSecret: { secret: true, env: "LINE_CHANNEL_SECRET", max: 100 },
     notifyTo: { secret: false, env: "LINE_TO", max: 100 },
   },
+  slip2go: {
+    apiUrl: { secret: false, env: "SLIP2GO_API_URL", max: 200 },
+    secretKey: { secret: true, env: "SLIP2GO_SECRET_KEY", max: 300 },
+    /** "off" = ตรวจแล้วให้แอดมินกดยืนยันเอง · อื่นๆ = สลิปผ่านแล้วยืนยันการชำระเงินให้อัตโนมัติ */
+    autoConfirm: { secret: false, max: 10 },
+  },
   meta: {
     appId: { secret: false, max: 50 },
     appSecret: { secret: true, max: 100 },
