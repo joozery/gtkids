@@ -40,7 +40,7 @@ export const defaultSettings: Omit<SettingsDoc, "updatedAt"> = {
   payment: {
     promptpay: { enabled: true, id: "", name: "" },
     bank: { enabled: true, bankName: "", accountName: "", accountNo: "" },
-    cod: { enabled: false, feeMode: "percent", feePercent: 3, feeFixed: 30, tierEnabled: false, tierThreshold: 1000, tierMode: "percent", tierPercent: 2, tierFixed: 0, note: "ชำระเงินสดกับพนักงานขนส่งเมื่อได้รับสินค้า" },
+    cod: { enabled: false, feeMode: "percent", feePercent: 3, feeFixed: 30, tiers: [], note: "ชำระเงินสดกับพนักงานขนส่งเมื่อได้รับสินค้า" },
   },
   sender: { name: "GT Kids", phone: "", address: "" },
   // ตารางเทียบไซส์ตามส่วนสูง/อายุโดยประมาณ — แก้ได้ในหลังบ้าน

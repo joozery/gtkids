@@ -1,6 +1,6 @@
 "use client";
 
-import { Flex, SegmentedControl, Select, Switch, Text, TextField } from "@radix-ui/themes";
+import { Button, Flex, SegmentedControl, Select, Switch, Text, TextField } from "@radix-ui/themes";
 import { Banknote, Landmark, QrCode } from "lucide-react";
 import { FormField } from "@/components/ui/form-field";
 import { BankLogo } from "@/components/common/bank-logo";
@@ -84,7 +84,7 @@ export function PaymentSettings() {
                 <>
                   <div className={styles.grid2}>
                     <div>
-                      <Text as="div" size="2" mb="1" weight="medium">{p.cod.tierEnabled ? `ยอดต่ำกว่า ฿${p.cod.tierThreshold.toLocaleString("th-TH")}` : "ค่าธรรมเนียม COD"}</Text>
+                      <Text as="div" size="2" mb="1" weight="medium">{p.cod.tiers.length ? "อัตราหลัก (ยอดต่ำกว่าช่วงแรก)" : "ค่าธรรมเนียม COD"}</Text>
                       <RateInput
                         mode={p.cod.feeMode}
                         percent={p.cod.feePercent}
@@ -95,41 +95,60 @@ export function PaymentSettings() {
                     </div>
                     <FormField label="ข้อความอธิบายที่ลูกค้าเห็น" placeholder="เช่น ชำระเงินสดกับพนักงานขนส่ง" maxLength={200} value={p.cod.note} onChange={(e) => setCod({ note: e.target.value })} />
                   </div>
-                  <Flex align="center" gap="2" mt="3">
-                    <Switch checked={p.cod.tierEnabled} onCheckedChange={(tierEnabled) => setCod({ tierEnabled })} aria-label="ตั้งอัตราตามยอดสั่งซื้อ" />
-                    <Text size="2" weight="medium">ตั้งอัตราต่างกันตามยอดสั่งซื้อ</Text>
-                  </Flex>
-                  {p.cod.tierEnabled && (
-                    <div className={styles.grid2} style={{ marginTop: 12 }}>
-                      <div>
-                        <Text as="div" size="2" mb="1" weight="medium">ยอดตั้งแต่ (บาท) ขึ้นไปใช้อัตราที่สอง</Text>
+                  <Text as="div" size="2" mt="4" mb="1" weight="medium">อัตราตามช่วงยอด (ไม่บังคับ)</Text>
+                  <Text as="div" size="1" color="gray" mb="2">เพิ่มช่วงเพื่อให้ยอดที่สูงขึ้นคิดอัตราต่างจากอัตราหลัก เช่น ตั้งแต่ ฿1,000 ขึ้นไป = 5%</Text>
+                  {p.cod.tiers.map((t, i) => {
+                    const setTier = (patch: Partial<typeof t>) => setCod({ tiers: p.cod.tiers.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
+                    return (
+                      <Flex key={i} align="center" gap="2" wrap="wrap" mb="2">
+                        <Text size="2">ยอดตั้งแต่</Text>
                         <TextField.Root
-                          type="number"
-                          inputMode="numeric"
-                          min={1}
-                          step="1"
-                          aria-label="ยอดเกณฑ์ COD"
-                          value={String(p.cod.tierThreshold)}
-                          onChange={(e) => setCod({ tierThreshold: e.target.value === "" ? 0 : Math.max(0, Math.round(Number(e.target.value))) })}
+                          style={{ width: 120 }} type="number" inputMode="numeric" min={1} step="1" aria-label={`ยอดเริ่มต้นช่วงที่ ${i + 1}`}
+                          value={t.from ? String(t.from) : ""}
+                          onChange={(e) => setTier({ from: e.target.value === "" ? 0 : Math.max(0, Math.round(Number(e.target.value))) })}
                         >
-                          <TextField.Slot side="right">บาท</TextField.Slot>
+                          <TextField.Slot side="right">฿</TextField.Slot>
                         </TextField.Root>
-                      </div>
-                      <div>
-                        <Text as="div" size="2" mb="1" weight="medium">ยอดตั้งแต่ ฿{p.cod.tierThreshold.toLocaleString("th-TH")} ขึ้นไป</Text>
-                        <RateInput
-                          mode={p.cod.tierMode}
-                          percent={p.cod.tierPercent}
-                          fixed={p.cod.tierFixed}
-                          label="ค่าธรรมเนียม COD (ยอดสูง)"
-                          onChange={(r) => setCod({ tierMode: r.mode, tierPercent: r.percent, tierFixed: r.fixed })}
-                        />
-                      </div>
-                    </div>
+                        <Text size="2">ขึ้นไป</Text>
+                        <SegmentedControl.Root size="1" value={t.mode} onValueChange={(v) => setTier({ mode: v as "percent" | "fixed" })}>
+                          <SegmentedControl.Item value="percent">%</SegmentedControl.Item>
+                          <SegmentedControl.Item value="fixed">บาท</SegmentedControl.Item>
+                        </SegmentedControl.Root>
+                        {t.mode === "percent" ? (
+                          <TextField.Root
+                            style={{ width: 90 }} type="number" inputMode="decimal" min={0} max={50} step="0.5" aria-label={`เปอร์เซ็นต์ช่วงที่ ${i + 1}`}
+                            value={String(t.percent)}
+                            onChange={(e) => setTier({ percent: e.target.value === "" ? 0 : Math.max(0, Number(e.target.value)) })}
+                          >
+                            <TextField.Slot side="right">%</TextField.Slot>
+                          </TextField.Root>
+                        ) : (
+                          <TextField.Root
+                            style={{ width: 100 }} type="number" inputMode="numeric" min={0} max={10000} step="1" aria-label={`ค่าธรรมเนียมบาทช่วงที่ ${i + 1}`}
+                            value={String(t.fixed)}
+                            onChange={(e) => setTier({ fixed: e.target.value === "" ? 0 : Math.max(0, Math.round(Number(e.target.value))) })}
+                          >
+                            <TextField.Slot side="right">บาท</TextField.Slot>
+                          </TextField.Root>
+                        )}
+                        <Button type="button" size="1" variant="soft" color="red" onClick={() => setCod({ tiers: p.cod.tiers.filter((_, j) => j !== i) })}>ลบ</Button>
+                      </Flex>
+                    );
+                  })}
+                  {p.cod.tiers.length < 10 && (
+                    <Button
+                      type="button" size="1" variant="soft"
+                      onClick={() => {
+                        const last = Math.max(0, ...p.cod.tiers.map((t) => t.from));
+                        setCod({ tiers: [...p.cod.tiers, { from: last ? last + 1000 : 1000, mode: "percent", percent: p.cod.feePercent, fixed: p.cod.feeFixed }] });
+                      }}
+                    >
+                      + เพิ่มช่วงยอด
+                    </Button>
                   )}
                   <Hint>
-                    {p.cod.tierEnabled ? "เกณฑ์วัดจาก (ค่าสินค้า + ค่าส่ง) · แบบ % ปัดขึ้นเป็นบาทเต็ม" : p.cod.feeMode === "percent" ? "คิดจาก (ค่าสินค้า + ค่าส่ง) ปัดขึ้นเป็นบาทเต็ม" : "คิดคงที่ต่อ 1 ออเดอร์ ไม่ว่ายอดเท่าไร"} ลูกค้าจะเห็น “COD {codFeeBadge(p.cod)}” ตอนเลือกวิธีชำระเงิน
-                    {(p.cod.tierEnabled ? [550, p.cod.tierThreshold + 50] : [550]).map((b) => (
+                    {p.cod.tiers.length ? "เกณฑ์วัดจาก (ค่าสินค้า + ค่าส่ง) · แบบ % ปัดขึ้นเป็นบาทเต็ม" : p.cod.feeMode === "percent" ? "คิดจาก (ค่าสินค้า + ค่าส่ง) ปัดขึ้นเป็นบาทเต็ม" : "คิดคงที่ต่อ 1 ออเดอร์ ไม่ว่ายอดเท่าไร"} ลูกค้าจะเห็น “COD {codFeeBadge(p.cod)}” ตอนเลือกวิธีชำระเงิน
+                    {[550, ...p.cod.tiers.filter((t) => t.from > 0).map((t) => t.from)].map((b) => (
                       <span key={b}> · ตัวอย่าง: ยอด ฿{b} → ค่าธรรมเนียม ฿{codFeeFor(b, p.cod)} → เก็บปลายทาง ฿{b + codFeeFor(b, p.cod)}</span>
                     ))}
                   </Hint>

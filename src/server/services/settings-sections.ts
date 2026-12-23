@@ -53,11 +53,17 @@ export const sectionSchemas = {
           feeFixed: z.number().int("ต้องเป็นจำนวนเต็ม").min(0, "ค่าธรรมเนียมต้องไม่ติดลบ").max(10_000, "ค่าธรรมเนียมสูงสุด 10,000 บาท"),
           feePercent: z.number().min(0, "ค่าธรรมเนียมต้องไม่ติดลบ").max(50, "ค่าธรรมเนียมสูงสุด 50%"),
           note: z.string().trim().max(200),
-          tierEnabled: z.boolean(),
-          tierThreshold: z.number().int("ต้องเป็นจำนวนเต็ม").min(1, "ยอดเกณฑ์ต้องมากกว่า 0").max(1_000_000, "ยอดเกณฑ์สูงสุด 1,000,000 บาท"),
-          tierMode: z.enum(["percent", "fixed"]),
-          tierPercent: z.number().min(0, "ค่าธรรมเนียมต้องไม่ติดลบ").max(50, "ค่าธรรมเนียมสูงสุด 50%"),
-          tierFixed: z.number().int("ต้องเป็นจำนวนเต็ม").min(0, "ค่าธรรมเนียมต้องไม่ติดลบ").max(10_000, "ค่าธรรมเนียมสูงสุด 10,000 บาท"),
+          tiers: z
+            .array(
+              z.object({
+                from: z.number().int("ต้องเป็นจำนวนเต็ม").min(1, "ยอดเกณฑ์ต้องมากกว่า 0").max(1_000_000, "ยอดเกณฑ์สูงสุด 1,000,000 บาท"),
+                mode: z.enum(["percent", "fixed"]),
+                percent: z.number().min(0, "ค่าธรรมเนียมต้องไม่ติดลบ").max(50, "ค่าธรรมเนียมสูงสุด 50%"),
+                fixed: z.number().int("ต้องเป็นจำนวนเต็ม").min(0, "ค่าธรรมเนียมต้องไม่ติดลบ").max(10_000, "ค่าธรรมเนียมสูงสุด 10,000 บาท"),
+              }),
+            )
+            .max(10, "ตั้งได้สูงสุด 10 ช่วง")
+            .refine((t) => new Set(t.map((x) => x.from)).size === t.length, "ยอดเกณฑ์ของแต่ละช่วงต้องไม่ซ้ำกัน"),
         }),
       })
       .refine((p) => !p.promptpay.enabled || p.promptpay.id.replace(/\D/g, "").length >= 10, "กรอกเบอร์หรือเลขบัตรพร้อมเพย์ให้ครบ")
