@@ -5,10 +5,12 @@ import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import Image from "next/image";
 import { Badge, Button, Callout, Flex, Select, Text, TextField } from "@radix-ui/themes";
-import { AlertCircle, Check, LogOut } from "lucide-react";
+import { AlertCircle, Check, Clock, Copy, LogOut, Receipt, TrendingUp, Wallet } from "lucide-react";
 import { api, swrFetcher, ApiClientError } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
 import { commissionColor, commissionLabel, rateText, type AffiliateRate, type CommissionState } from "@/lib/affiliate";
+import { BankLogo } from "@/components/common/bank-logo";
+import { BANKS, findBank } from "@/lib/banks";
 import { LinkBuilder } from "./link-builder";
 import { useProviders } from "@/components/auth/oauth-buttons";
 import styles from "./portal.module.css";
@@ -72,52 +74,69 @@ export function AffiliateDashboard() {
 
         {d && s && (
           <>
+            <section className={styles.hero}>
+              <div className={styles.heroTop}>
+                <div>
+                  <small>สวัสดี</small>
+                  <h1>{d.affiliate.name}</h1>
+                </div>
+                <CodeChip code={d.affiliate.code} />
+              </div>
+              <div className={styles.heroMain}>
+                <span>ค่าคอมรอจ่าย</span>
+                <b>{formatPrice(s.approved.amount)}</b>
+                <small>{s.approved.orders} ออเดอร์ · อัตราคอม {rateText(d.effectiveRate)}</small>
+              </div>
+            </section>
+
             <div className={styles.stats}>
-              <div className={styles.stat}><span>ค่าคอมรอจ่าย</span><b>{formatPrice(s.approved.amount)}</b><small>{s.approved.orders} ออเดอร์</small></div>
-              <div className={styles.stat}><span>จ่ายแล้ว</span><b>{formatPrice(s.paid.amount)}</b><small>{s.paid.orders} ออเดอร์</small></div>
-              <div className={styles.stat}><span>รอเงื่อนไข</span><b>{formatPrice(s.pending.amount)}</b><small>{s.pending.orders} ออเดอร์</small></div>
-              <div className={styles.stat}><span>ยอดขายที่พามา</span><b>{formatPrice(s.sales)}</b><small>{orderCount} ออเดอร์ · คอม {rateText(d.effectiveRate)}</small></div>
+              <div className={styles.stat} data-tone="green"><Wallet size={18} /><span>จ่ายแล้ว</span><b>{formatPrice(s.paid.amount)}</b><small>{s.paid.orders} ออเดอร์</small></div>
+              <div className={styles.stat} data-tone="amber"><Clock size={18} /><span>รอเงื่อนไข</span><b>{formatPrice(s.pending.amount)}</b><small>{s.pending.orders} ออเดอร์</small></div>
+              <div className={styles.stat} data-tone="blue"><TrendingUp size={18} /><span>ยอดขายที่พามา</span><b>{formatPrice(s.sales)}</b><small>{orderCount} ออเดอร์</small></div>
             </div>
             <Text size="1" color="gray">
               ค่าคอมคิดจากยอดสินค้า (ไม่รวมค่าส่ง) · ออเดอร์โอนเงินนับเมื่อลูกค้าชำระแล้ว ส่วนเก็บเงินปลายทางนับเมื่อร้านจัดส่งแล้ว · ลิงก์มีผล {d.windowDays} วันหลังลูกค้ากด
             </Text>
 
-            <LinkBuilder code={d.affiliate.code} />
+            <div className={styles.cols}>
+              <div className={styles.colMain}>
+                <LinkBuilder code={d.affiliate.code} />
 
-            <div className={styles.card}>
-              <h2>ออเดอร์ของฉัน</h2>
-              <p>ไม่แสดงข้อมูลส่วนตัวของลูกค้า</p>
-              <div className={styles.tableWrap}>
-                <table className={styles.table}>
-                  <thead><tr><th>ออเดอร์</th><th>วันที่</th><th className={styles.num}>ชิ้น</th><th className={styles.num}>ยอดสินค้า</th><th className={styles.num}>ค่าคอม</th><th>สถานะ</th></tr></thead>
-                  <tbody>
+                <div className={styles.card}>
+                  <h2><Receipt size={18} /> ออเดอร์ของฉัน</h2>
+                  <p>ไม่แสดงข้อมูลส่วนตัวของลูกค้า</p>
+                  <div className={styles.orders}>
                     {orders.data?.orders.map((o) => (
-                      <tr key={o.orderNo}>
-                        <td><span className={styles.mono}>{o.orderNo}</span></td>
-                        <td>{dt(o.createdAt)}</td>
-                        <td className={styles.num}>{o.items}</td>
-                        <td className={styles.num}>{formatPrice(o.subtotal)}</td>
-                        <td className={styles.num}>{formatPrice(o.commission)}</td>
-                        <td><Badge color={commissionColor[o.state]} size="1">{commissionLabel[o.state]}</Badge></td>
-                      </tr>
+                      <div key={o.orderNo} className={styles.order}>
+                        <div className={styles.oMain}>
+                          <span className={styles.mono}>{o.orderNo}</span>
+                          <small>{dt(o.createdAt)} · {o.items} ชิ้น</small>
+                        </div>
+                        <div className={styles.oAmt}>
+                          <small>ยอดสินค้า {formatPrice(o.subtotal)}</small>
+                          <b>+{formatPrice(o.commission)}</b>
+                        </div>
+                        <Badge color={commissionColor[o.state]} size="1">{commissionLabel[o.state]}</Badge>
+                      </div>
                     ))}
-                  </tbody>
-                </table>
-                {orders.data && !orders.data.orders.length && <Text as="div" size="2" color="gray" align="center" my="4">ยังไม่มีออเดอร์ — เริ่มแชร์ลิงก์ด้านบนได้เลย</Text>}
+                  </div>
+                  {orders.data && !orders.data.orders.length && <Text as="div" size="2" color="gray" align="center" my="4">ยังไม่มีออเดอร์ — เริ่มแชร์ลิงก์ด้านบนได้เลย</Text>}
+                  {!!orders.data?.payouts.length && (
+                    <>
+                      <Text as="div" size="2" weight="bold" mt="4" mb="1">ประวัติการรับเงิน</Text>
+                      {orders.data.payouts.map((p) => (
+                        <div key={p.id} className={styles.line}><span>{dt(p.at)} · {p.orders} ออเดอร์</span><b>{formatPrice(p.amount)}</b></div>
+                      ))}
+                    </>
+                  )}
+                </div>
               </div>
-              {!!orders.data?.payouts.length && (
-                <>
-                  <Text as="div" size="2" weight="bold" mt="4" mb="1">ประวัติการรับเงิน</Text>
-                  {orders.data.payouts.map((p) => (
-                    <div key={p.id} className={styles.line}><span>{dt(p.at)} · {p.orders} ออเดอร์</span><b>{formatPrice(p.amount)}</b></div>
-                  ))}
-                </>
-              )}
+
+              <div className={styles.colSide}>
+                <PayoutForm initial={d.affiliate.payout} onSaved={() => me.mutate()} />
+                <ConnectedAccounts providers={d.affiliate.providers} hasPassword={d.affiliate.hasPassword} />
+              </div>
             </div>
-
-            <ConnectedAccounts providers={d.affiliate.providers} hasPassword={d.affiliate.hasPassword} />
-
-            <PayoutForm initial={d.affiliate.payout} onSaved={() => me.mutate()} />
           </>
         )}
       </main>
@@ -135,6 +154,7 @@ function PayoutForm({ initial, onSaved }: { initial: Me["affiliate"]["payout"]; 
     setBusy(true);
     setMsg(undefined);
     try {
+      if (f.method === "bank" && !f.bankName) throw new Error("กรุณาเลือกธนาคาร");
       await api("/affiliate/me/payout", { method: "PATCH", body: { ...f, bankName: f.method === "bank" ? f.bankName : "" } });
       setMsg({ ok: true, text: "บันทึกแล้ว" });
       onSaved();
@@ -149,6 +169,15 @@ function PayoutForm({ initial, onSaved }: { initial: Me["affiliate"]["payout"]; 
     <form className={styles.card} onSubmit={save}>
       <h2>บัญชีรับค่าคอม</h2>
       <p>ร้านจะโอนค่าคอมเข้าบัญชีนี้</p>
+      {initial && (
+        <div className={styles.acct}>
+          {initial.method === "bank" ? <BankLogo name={initial.bankName} size={40} /> : <span className={styles.ppMark}>PromptPay</span>}
+          <div>
+            <b>{initial.method === "bank" ? initial.bankName : "พร้อมเพย์"}</b>
+            <span>{initial.accountName} · {initial.accountNo}</span>
+          </div>
+        </div>
+      )}
       <Flex direction="column" gap="3">
         <Select.Root value={f.method} onValueChange={(method) => setF({ ...f, method: method as "promptpay" | "bank" })}>
           <Select.Trigger />
@@ -158,7 +187,17 @@ function PayoutForm({ initial, onSaved }: { initial: Me["affiliate"]["payout"]; 
           </Select.Content>
         </Select.Root>
         {f.method === "bank" && (
-          <TextField.Root required placeholder="ชื่อธนาคาร เช่น กสิกรไทย" maxLength={60} value={f.bankName} onChange={(e) => setF({ ...f, bankName: e.target.value })} />
+          <Select.Root value={f.bankName ? findBank(f.bankName)?.name ?? f.bankName : ""} onValueChange={(bankName) => setF({ ...f, bankName })} required>
+            <Select.Trigger placeholder="เลือกธนาคาร" />
+            <Select.Content position="popper">
+              {f.bankName && !findBank(f.bankName) && <Select.Item value={f.bankName}>{f.bankName}</Select.Item>}
+              {BANKS.map((b) => (
+                <Select.Item key={b.key} value={b.name}>
+                  <Flex align="center" gap="2"><BankLogo name={b.name} size={22} />{b.name}</Flex>
+                </Select.Item>
+              ))}
+            </Select.Content>
+          </Select.Root>
         )}
         <TextField.Root required placeholder="ชื่อบัญชี" maxLength={100} value={f.accountName} onChange={(e) => setF({ ...f, accountName: e.target.value })} />
         <TextField.Root required inputMode="numeric" placeholder={f.method === "promptpay" ? "เบอร์พร้อมเพย์" : "เลขบัญชี"} maxLength={30} value={f.accountNo} onChange={(e) => setF({ ...f, accountNo: e.target.value })} />
@@ -168,6 +207,15 @@ function PayoutForm({ initial, onSaved }: { initial: Me["affiliate"]["payout"]; 
         </Flex>
       </Flex>
     </form>
+  );
+}
+
+function CodeChip({ code }: { code: string }) {
+  const [ok, setOk] = useState(false);
+  return (
+    <button type="button" className={styles.codeChip} onClick={() => navigator.clipboard.writeText(code).then(() => { setOk(true); setTimeout(() => setOk(false), 1500); })} aria-label="คัดลอกรหัสนายหน้า">
+      <span>รหัสของคุณ</span><b>{code}</b>{ok ? <Check size={14} /> : <Copy size={14} />}
+    </button>
   );
 }
 

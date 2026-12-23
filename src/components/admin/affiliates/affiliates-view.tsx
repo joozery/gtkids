@@ -17,6 +17,7 @@ import {
   TextField,
 } from "@radix-ui/themes";
 import { AlertCircle, BookOpen, Check, ChevronDown, Copy, Link2, MoreHorizontal, Pencil, Trash2, UserPlus, Wallet } from "lucide-react";
+import { BankLogo } from "@/components/common/bank-logo";
 import { api } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
 import { commissionColor, commissionLabel, rateText, type AffiliateRate, type CommissionState } from "@/lib/affiliate";
@@ -471,9 +472,10 @@ function DetailDialog({ row, owner, onClose, onChanged }: { row: Row; owner: boo
 
         {data?.affiliate && (
           <div className={styles.linkBox} style={{ marginBottom: 12 }}>
-            <Text size="2">
-              ข้อมูลรับเงิน: {payoutText(data.affiliate)}
-            </Text>
+            <Flex align="center" gap="2">
+              {payoutBank(data.affiliate) && <BankLogo name={payoutBank(data.affiliate)} size={28} />}
+              <Text size="2">ข้อมูลรับเงิน: {payoutText(data.affiliate)}</Text>
+            </Flex>
           </div>
         )}
 
@@ -533,6 +535,11 @@ function DetailDialog({ row, owner, onClose, onChanged }: { row: Row; owner: boo
       </Dialog.Content>
     </Dialog.Root>
   );
+}
+
+function payoutBank(a: object): string {
+  const p = (a as { payout?: { method: string; bankName: string } | null }).payout;
+  return p?.method === "bank" ? p.bankName : "";
 }
 
 function payoutText(a: Row & { payout?: { method: string; bankName: string; accountName: string; accountNo: string } | null }) {
