@@ -11,6 +11,10 @@ import { stockRoutes } from "./routes/admin/stock";
 import { settingsRoutes } from "./routes/admin/settings";
 import { chatRoutes } from "./routes/admin/chats";
 import { integrationRoutes } from "./routes/admin/integrations";
+import { affiliateAdminRoutes } from "./routes/admin/affiliates";
+import { authLoginRoutes } from "./routes/auth";
+import { meRoutes } from "./routes/me";
+import { affiliateRoutes } from "./routes/affiliate";
 import { webhookRoutes } from "./routes/webhooks";
 import { v1Routes } from "./routes/v1";
 import { type AdminEnv, requireAdmin } from "./services/auth";
@@ -26,6 +30,8 @@ const admin = new Hono<AdminEnv>()
   .use("/settings/*", requireAdmin)
   .use("/chats/*", requireAdmin)
   .use("/integrations/*", requireAdmin)
+  .use("/affiliates/*", requireAdmin)
+  .use("/affiliates", requireAdmin)
   .route("/dashboard", dashboardRoutes)
   .route("/orders", orderRoutes)
   .route("/products", productRoutes)
@@ -33,13 +39,17 @@ const admin = new Hono<AdminEnv>()
   .route("/stock", stockRoutes)
   .route("/settings", settingsRoutes)
   .route("/chats", chatRoutes)
-  .route("/integrations", integrationRoutes);
+  .route("/integrations", integrationRoutes)
+  .route("/affiliates", affiliateAdminRoutes);
 
 export const app = new Hono()
   .basePath("/api")
   .route("/", publicRoutes)
   .route("/uploads", uploadRoutes)
   .route("/webhooks", webhookRoutes)
+  .route("/affiliate", affiliateRoutes)
+  .route("/auth", authLoginRoutes)
+  .route("/me", meRoutes)
   .route("/admin", admin)
   .route("/v1", v1Routes);
 

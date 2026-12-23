@@ -8,6 +8,10 @@ import { Badge, Button, Callout, Card, Flex, Grid, Heading, RadioCards, Select, 
 import { AlertCircle, Banknote, Landmark, QrCode } from "lucide-react";
 import { api } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
+import useSWR from "swr";
+import { swrFetcher } from "@/lib/api";
+import { OAuthButtons, useProviders } from "@/components/auth/oauth-buttons";
+import { getStoredRef } from "@/lib/ref";
 import { codFeeBadge, codFeeFor, codTierNote } from "@/lib/cod";
 import { saveMyOrder, orderUrl } from "@/lib/my-orders";
 import { useLocalStorage } from "@/lib/use-local-storage";
@@ -65,6 +69,8 @@ export function CheckoutForm() {
   const { quote, issues } = useCartQuote();
   // ข้อมูลที่กรอกถูกจำไว้ — ลูกค้าเผลอปิดแอปแล้วกลับมาก็ยังอยู่
   const [draft, setDraft, { ready, clear: clearDraft }] = useLocalStorage<Draft>(DRAFT_KEY, emptyDraft);
+  const { data: me } = useSWR<{ customer: { name: string; profile: { name: string; phone: string; address: { line1: string; subdistrict: string; district: string; province: string; postcode: string } } | null } | null }>("/me", swrFetcher, { revalidateOnFocus: false });
+  const providers = useProviders();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -85,6 +91,23 @@ export function CheckoutForm() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run once after hydration
   }, [ready]);
+
+  // ลูกค้าที่ล็อกอิน: เติมชื่อ/เบอร์/ที่อยู่ที่บันทึกไว้ (ถ้ายังไม่ได้กรอกอะไร)
+  const profile = me?.customer?.profile;
+  useEffect(() => {
+    if (!ready || !profile || draft.name || draft.line1) return;
+    setDraft((d) => ({
+      ...d,
+      name: profile.name,
+      phone: profile.phone,
+      line1: profile.address.line1,
+      subdistrict: profile.address.subdistrict,
+      district: profile.address.district,
+      province: profile.address.province,
+      postcode: profile.address.postcode,
+    }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- เติมครั้งเดียวเมื่อโหลดโปรไฟล์เสร็จ
+  }, [ready, profile]);
 
   if (!hydrated || !ready) return null;
 
@@ -142,6 +165,7 @@ export function CheckoutForm() {
           },
           paymentMethod,
           note: draft.note || undefined,
+          ref: getStoredRef(),
         },
       });
       const ref = { orderNo: res.orderNo, token: res.accessToken, createdAt: new Date().toISOString() };
@@ -186,6 +210,14 @@ export function CheckoutForm() {
               </Grid>
             </Flex>
           </Card>
+
+          {me && !me.customer && providers && (providers.line || providers.google) && (
+            <Card size="3">
+              <Text as="div" size="2" weight="medium" mb="1">มีบัญชีอยู่แล้ว?</Text>
+              <Text as="div" size="2" color="gray" mb="3">เข้าสู่ระบบเพื่อเติมชื่อและที่อยู่ให้อัตโนมัติ — หรือกรอกด้านล่างแล้วสั่งซื้อได้เลยโดยไม่ต้องเข้าสู่ระบบ</Text>
+              <OAuthButtons intent="customer" next="/checkout" />
+            </Card>
+          )}
 
           <Card size="3">
             <Heading as="h2" size="4" mb="4">ที่อยู่จัดส่ง</Heading>

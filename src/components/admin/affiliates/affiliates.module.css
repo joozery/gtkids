@@ -1,0 +1,64 @@
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.table th {
+  padding: 8px 10px;
+  text-align: left;
+  font-weight: 500;
+  font-size: 12.5px;
+  color: var(--gray-11);
+  border-bottom: 1px solid var(--gray-a5);
+  white-space: nowrap;
+}
+.table td {
+  padding: 10px;
+  border-bottom: 1px solid var(--gray-a3);
+  vertical-align: middle;
+}
+.num {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.wrap {
+  overflow-x: auto;
+  border: 1px solid var(--gray-a5);
+  border-radius: var(--radius-3);
+  background: #fff;
+}
+.code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+.empty {
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--gray-11);
+}
+.linkBox {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border: 1px solid var(--gray-a6);
+  border-radius: var(--radius-2);
+  background: var(--gray-a2);
+  font-size: 13px;
+  word-break: break-all;
+}
+.settingsRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+.pill {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--gray-a3);
+  font-size: 12px;
+}

@@ -13,6 +13,8 @@ import {
 import { newKey, presignUpload } from "../services/storage";
 import { promptpayQrSvg } from "../services/promptpay";
 import { pushLine } from "../services/line";
+import { currentCustomer } from "../services/customers";
+import { resolveRef } from "../services/affiliates";
 
 export const publicRoutes = new Hono();
 
@@ -60,6 +62,30 @@ publicRoutes.post("/cart/quote", async (c) => {
   return c.json({ lines, subtotal, shippingFee, total: subtotal + shippingFee, freeShippingMin: settings.freeShippingMin });
 });
 
+/** ตรวจรหัสนายหน้า (?ref=) — หน้าร้านเก็บไว้ในเครื่องลูกค้าตามจำนวนวันที่ร้านตั้ง */
+publicRoutes.get("/ref/:code", async (c) => {
+  const a = await resolveRef(c.req.param("code"));
+  const settings = await getSettings();
+  c.header("Cache-Control", "no-store");
+  return c.json(a ? { valid: true, code: a.code, windowDays: settings.affiliate.windowDays } : { valid: false });
+});
+
+/** แปลงรายการ SKU จากลิงก์ตะกร้า (/b?i=SKU.qty~…) เป็นบรรทัดสินค้าสำหรับตะกร้า — ราคา/สต็อกจากฐานข้อมูล */
+publicRoutes.post("/basket", async (c) => {
+  const { items } = parse(z.object({ items: itemsSchema }), await c.req.json());
+  const { variants, products } = await cols();
+  const vs = await variants.find({ _id: { $in: items.map((i) => i.sku) }, active: true, stock: { $gt: 0 } }).toArray();
+  const ps = await products.find({ _id: { $in: vs.map((v) => v.productId) }, active: true }).toArray();
+  const lines = items.flatMap((i) => {
+    const v = vs.find((x) => x._id === i.sku);
+    const p = v && ps.find((x) => x._id === v.productId);
+    if (!v || !p) return [];
+    return [{ sku: v._id, slug: p._id, name: p.name, image: p.images[0] ?? "", color: v.color, pattern: v.pattern, size: v.size, price: v.price, qty: Math.min(i.qty, v.stock) }];
+  });
+  c.header("Cache-Control", "no-store");
+  return c.json({ lines, missing: items.length - lines.length });
+});
+
 const orderSchema = z.object({
   items: itemsSchema,
   customer: z.object({
@@ -79,12 +105,13 @@ const orderSchema = z.object({
   }),
   paymentMethod: z.enum(["promptpay", "bank", "cod"]),
   note: z.string().trim().max(500).optional(),
+  ref: z.string().trim().max(20).optional(),
 });
 
 publicRoutes.post("/orders", async (c) => {
   const input = parse(orderSchema, await c.req.json());
   await maybeExpireOrders(); // คืนสต็อกจากออเดอร์ที่หมดเวลาก่อน จะได้ขายต่อได้
-  const res = await createOrder(input);
+  const res = await createOrder({ ...input, customerId: (await currentCustomer(c))?._id });
   return c.json(res, 201);
 });
 

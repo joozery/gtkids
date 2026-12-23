@@ -92,6 +92,20 @@ export type OrderDoc = {
     /** ผลตรวจสลิปอัตโนมัติ (Slip2Go) */
     slipCheck?: SlipCheck;
   };
+  /** นายหน้าที่พาลูกค้ามา — เก็บอัตราคอม ณ ตอนสั่งซื้อไว้ (แก้อัตราภายหลังไม่กระทบออเดอร์เก่า) */
+  /** ลูกค้าที่ล็อกอินตอนสั่งซื้อ (ไม่มี = สั่งแบบไม่ล็อกอิน) */
+  customerId?: string;
+  affiliate?: {
+    id: string;
+    code: string;
+    name: string;
+    mode: "percent" | "fixed";
+    percent: number;
+    fixed: number;
+    commission: number;
+    paidAt?: Date;
+    payoutId?: string;
+  };
   status: OrderStatus;
   expiresAt?: Date; // เฉพาะตอนรอชำระเงิน
   shipping?: { carrier: string; trackingNo: string; shippedAt: Date };
@@ -118,6 +132,7 @@ export type SettingsDoc = {
   sizeChart: SizeChart;
   faq: FaqItem[];
   storefront: StorefrontSettings;
+  affiliate: { enabled: boolean; mode: "percent" | "fixed"; percent: number; fixed: number; windowDays: number };
   apiKey?: { hash: string; preview: string; createdAt: Date };
   updatedAt: Date;
 };
@@ -129,6 +144,64 @@ export type UserDoc = {
   role: "owner" | "staff";
   passwordHash: string;
   createdAt: Date;
+};
+
+/** นายหน้า — แยกจากผู้ใช้หลังบ้านโดยสิ้นเชิง (คนละ collection/คุกกี้) */
+export type AffiliateDoc = {
+  _id: string;
+  name: string;
+  code: string; // ใช้ใน ?ref=CODE (ไม่ซ้ำ)
+  status: "invited" | "active" | "suspended";
+  username?: string; // ตั้งตอนรับคำเชิญ
+  passwordHash?: string;
+  inviteHash?: string;
+  inviteExpiresAt?: Date;
+  /** อัตราคอมเฉพาะคนนี้ (ไม่มี = ใช้ค่าเริ่มต้นของร้าน) */
+  rate?: { mode: "percent" | "fixed"; percent: number; fixed: number };
+  payout?: { method: "promptpay" | "bank"; bankName: string; accountName: string; accountNo: string };
+  note?: string;
+  /** บัญชี LINE/Google ที่ผูกไว้สำหรับล็อกอิน (identityKeys = "provider:sub" ไว้ทำ unique index) */
+  identities?: OAuthIdentity[];
+  identityKeys?: string[];
+  createdAt: Date;
+  acceptedAt?: Date;
+};
+
+export type OAuthProvider = "line" | "google";
+export type OAuthIdentity = { provider: OAuthProvider; sub: string; name?: string; email?: string; picture?: string; linkedAt: Date };
+
+/** ลูกค้าที่ล็อกอินด้วย LINE/Google — ใช้เติมที่อยู่อัตโนมัติและดูประวัติออเดอร์ */
+export type CustomerDoc = {
+  _id: string;
+  name: string;
+  email?: string; // เก็บเฉพาะอีเมลที่ผู้ให้บริการยืนยันแล้ว
+  picture?: string;
+  identities: OAuthIdentity[];
+  identityKeys: string[];
+  profile?: { name: string; phone: string; address: ShippingAddress };
+  createdAt: Date;
+  lastLoginAt: Date;
+};
+
+export type OAuthStateDoc = {
+  _id: string; // state
+  provider: OAuthProvider;
+  intent: "customer" | "affiliate-login" | "affiliate-link" | "affiliate-join";
+  nonce: string;
+  next?: string;
+  inviteToken?: string;
+  affiliateId?: string;
+  expiresAt: Date;
+};
+
+export type AffiliatePayoutDoc = {
+  _id: string;
+  affiliateId: string;
+  amount: number;
+  orders: string[];
+  note?: string;
+  by: string;
+  at: Date;
 };
 
 export type SessionDoc = { _id: string; userId: string; expiresAt: Date; createdAt: Date };

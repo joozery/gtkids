@@ -8,6 +8,7 @@ import { MainNav } from "./main-nav";
 import { MobileMenu } from "./mobile-menu";
 import { SearchDialog } from "./search-dialog";
 import { CartButton } from "./cart-button";
+import { AccountButton } from "./account-button";
 import styles from "./header.module.css";
 
 // Server component: หมวดหมู่มาจาก cache — มีแค่เมนู/ค้นหา/ตะกร้าที่เป็น client
@@ -37,6 +38,7 @@ export async function SiteHeader() {
                 <PackageSearch size={20} />
               </NextLink>
             </IconButton>
+            <AccountButton />
             <CartButton />
           </Flex>
         </Flex>

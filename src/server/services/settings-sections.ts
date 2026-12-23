@@ -78,6 +78,15 @@ export const sectionSchemas = {
       })
       .refine((c) => c.rows.every((r) => r.length === c.columns.length), "จำนวนช่องในแต่ละแถวต้องเท่ากับจำนวนคอลัมน์"),
   }),
+  affiliate: z.object({
+    affiliate: z.object({
+      enabled: z.boolean(),
+      mode: z.enum(["percent", "fixed"]),
+      percent: z.number().min(0, "ต้องไม่ติดลบ").max(50, "คอมสูงสุด 50%"),
+      fixed: z.number().int("ต้องเป็นจำนวนเต็ม").min(0, "ต้องไม่ติดลบ").max(10_000, "สูงสุด 10,000 บาท"),
+      windowDays: z.number().int("ต้องเป็นจำนวนเต็ม").min(1, "อย่างน้อย 1 วัน").max(90, "สูงสุด 90 วัน"),
+    }),
+  }),
   storefront: z.object({
     storefront: z.object({
       hero: z.object({

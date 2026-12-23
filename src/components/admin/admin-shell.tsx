@@ -17,6 +17,7 @@ import {
   MessageCircle,
   Package,
   PanelLeftClose,
+  Handshake,
   HelpCircle,
   LayoutTemplate,
   PanelLeftOpen,
@@ -68,6 +69,10 @@ const groups: { title: string; items: NavItem[] }[] = [
       { href: "/admin/sizes", label: "ตารางไซส์", icon: Ruler },
       { href: "/admin/faq", label: "คำถามที่พบบ่อย", icon: HelpCircle },
     ],
+  },
+  {
+    title: "การตลาด",
+    items: [{ href: "/admin/affiliates", label: "นายหน้า", icon: Handshake }],
   },
   {
     title: "ระบบ",

@@ -13,6 +13,10 @@ import type {
   SessionDoc,
   SettingsDoc,
   UserDoc,
+  AffiliateDoc,
+  CustomerDoc,
+  OAuthStateDoc,
+  AffiliatePayoutDoc,
   VariantDoc,
 } from "./types";
 
@@ -66,6 +70,10 @@ export async function cols() {
     conversations: db.collection<ChatConversationDoc>("chat_conversations"),
     messages: db.collection<ChatMessageDoc>("chat_messages"),
     integrations: db.collection<IntegrationDoc>("integrations"),
+    affiliates: db.collection<AffiliateDoc>("affiliates"),
+    affiliatePayouts: db.collection<AffiliatePayoutDoc>("affiliate_payouts"),
+    customers: db.collection<CustomerDoc>("customers"),
+    oauthStates: db.collection<OAuthStateDoc>("oauth_states"),
   };
 }
 
@@ -83,6 +91,16 @@ async function ensureIndexes(db: Db) {
     db.collection("orders").createIndex({ "customer.phone": 1 }),
     db.collection("users").createIndex({ username: 1 }, { unique: true }),
     db.collection("sessions").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    db.collection("affiliates").createIndex({ code: 1 }, { unique: true }),
+    db.collection("affiliates").createIndex({ username: 1 }, { unique: true, partialFilterExpression: { username: { $type: "string" } } }),
+    db.collection("affiliates").createIndex({ inviteHash: 1 }, { sparse: true }),
+    db.collection("affiliates").createIndex({ identityKeys: 1 }, { unique: true, partialFilterExpression: { identityKeys: { $type: "string" } } }),
+    db.collection("customers").createIndex({ identityKeys: 1 }, { unique: true }),
+    db.collection("customers").createIndex({ email: 1 }, { sparse: true }),
+    db.collection("oauth_states").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    db.collection("orders").createIndex({ customerId: 1, createdAt: -1 }, { sparse: true }),
+    db.collection("affiliate_payouts").createIndex({ affiliateId: 1, at: -1 }),
+    db.collection("orders").createIndex({ "affiliate.id": 1, createdAt: -1 }, { sparse: true }),
     db.collection("chat_conversations").createIndex({ "lastMessage.at": -1, _id: -1 }),
     db.collection("chat_messages").createIndex({ conversationId: 1, at: -1, _id: -1 }),
     db.collection("chat_messages").createIndex(

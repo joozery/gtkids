@@ -12,6 +12,8 @@ import { releaseStock, reserveStock } from "./stock";
 import { notifyLine } from "./line";
 import { checkSlip, isTransRefUsed, slip2goConfig } from "./slip2go";
 import { bangkokParts } from "./time";
+import { commissionFor } from "@/lib/affiliate";
+import { effectiveRate, resolveRef } from "./affiliates";
 
 export type CreateOrderInput = {
   items: { sku: string; qty: number }[];
@@ -19,6 +21,10 @@ export type CreateOrderInput = {
   address: ShippingAddress;
   paymentMethod: PaymentMethod;
   note?: string;
+  /** รหัสนายหน้า (?ref=) ที่ลูกค้าเข้ามาผ่าน */
+  ref?: string;
+  /** ลูกค้าที่ล็อกอิน (ถ้ามี) */
+  customerId?: string;
 };
 
 /** เลขคำสั่งซื้อ GT + YYMMDD + ลำดับของวัน (เวลาไทย) เช่น GT261218001 */
@@ -71,6 +77,8 @@ export async function createOrder(input: CreateOrderInput) {
   const shippingFee = shippingFeeFor(subtotal, settings);
   const isCod = input.paymentMethod === "cod";
   const codFee = isCod ? codFeeFor(subtotal + shippingFee, settings.payment.cod) : 0;
+  const aff = await resolveRef(input.ref);
+  const affRate = aff ? await effectiveRate(aff) : null;
   const orderNo = await nextOrderNo();
 
   await reserveStock(items, { reason: "order", ref: orderNo });
@@ -88,6 +96,10 @@ export async function createOrder(input: CreateOrderInput) {
     address: input.address,
     note: input.note,
     payment: { method: input.paymentMethod },
+    ...(input.customerId ? { customerId: input.customerId } : {}),
+    ...(aff && affRate
+      ? { affiliate: { id: aff._id, code: aff.code, name: aff.name, ...affRate, commission: commissionFor(subtotal, affRate) } }
+      : {}),
     // เก็บเงินปลายทาง: ไม่ต้องรอชำระ/แนบสลิป — ยืนยันออเดอร์ทันที ร้านแพ็คส่งได้เลย
     status: isCod ? "paid" : "pending_payment",
     ...(isCod ? {} : { expiresAt: new Date(now.getTime() + settings.paymentTimeoutMin * 60_000) }),
@@ -104,6 +116,14 @@ export async function createOrder(input: CreateOrderInput) {
   } catch (e) {
     await releaseStock(items, { reason: "cancel", ref: orderNo, note: "insert failed" });
     throw e;
+  }
+
+  // จำชื่อ/ที่อยู่ล่าสุดไว้เติมให้อัตโนมัติครั้งหน้า
+  if (input.customerId) {
+    const { customers } = await cols();
+    await customers
+      .updateOne({ _id: input.customerId }, { $set: { profile: { name: input.customer.name, phone: input.customer.phone, address: input.address } } })
+      .catch(() => {});
   }
 
   notifyLine(
