@@ -1,7 +1,7 @@
 import NextLink from "next/link";
 import { Box, Container, Flex, IconButton } from "@radix-ui/themes";
 import { PackageSearch } from "lucide-react";
-import { getCategories } from "@/server/queries/catalog";
+import { getCategories, getSocials } from "@/server/queries/catalog";
 import { TopBar } from "./top-bar";
 import { Logo } from "./logo";
 import { MainNav } from "./main-nav";
@@ -12,7 +12,8 @@ import styles from "./header.module.css";
 
 // Server component: หมวดหมู่มาจาก cache — มีแค่เมนู/ค้นหา/ตะกร้าที่เป็น client
 export async function SiteHeader() {
-  const categories = (await getCategories()).map(({ slug, name, image }) => ({ slug, name, image }));
+  const [cats, socials] = await Promise.all([getCategories(), getSocials()]);
+  const categories = cats.map(({ slug, name, image }) => ({ slug, name, image }));
   return (
     <header className={styles.header}>
       <TopBar />
@@ -20,7 +21,7 @@ export async function SiteHeader() {
         <Flex align="center" justify="between" height={{ initial: "60px", md: "72px" }} gap="4">
           <Flex align="center" gap="2">
             <Box display={{ initial: "block", lg: "none" }}>
-              <MobileMenu categories={categories} />
+              <MobileMenu categories={categories} socials={socials} />
             </Box>
             <Logo />
           </Flex>

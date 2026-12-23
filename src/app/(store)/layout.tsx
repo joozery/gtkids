@@ -5,9 +5,11 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { MotionProvider } from "@/components/motion/motion-provider";
 import { CookieNotice } from "@/components/layout/cookie-notice";
 import { FloatingContact } from "@/components/layout/floating-contact";
+import { getSocials } from "@/server/queries/catalog";
 import { StoreNotices } from "@/components/layout/store-notices";
 
-export default function StoreLayout({ children }: LayoutProps<"/">) {
+export default async function StoreLayout({ children }: LayoutProps<"/">) {
+  const socials = await getSocials();
   return (
     <CartProvider>
       <MotionProvider>
@@ -18,7 +20,7 @@ export default function StoreLayout({ children }: LayoutProps<"/">) {
         </Suspense>
         <main className="site-main">{children}</main>
         <SiteFooter />
-        <FloatingContact />
+        <FloatingContact socials={socials} />
         <CookieNotice />
       </div>
       </MotionProvider>

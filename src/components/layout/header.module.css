@@ -154,3 +154,6 @@
   background: var(--brand-100);
   color: var(--brand-800);
 }
+
+.topBarLink { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.topBarLink:hover { opacity: 0.85; }

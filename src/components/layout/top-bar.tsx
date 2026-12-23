@@ -5,7 +5,8 @@ import { SocialLinks } from "@/components/common/social-links";
 import styles from "./header.module.css";
 
 export async function TopBar() {
-  const { freeShippingMin } = await getStoreContent();
+  const { freeShippingMin, storefront } = await getStoreContent();
+  const { announcement } = storefront;
   return (
     <Box className={styles.topBar}>
       <Container size="4" px="4">
@@ -15,11 +16,19 @@ export async function TopBar() {
               <Truck size={15} aria-hidden />
               <Text size="1">จัดส่งฟรี เมื่อครบ {freeShippingMin}.-</Text>
             </Flex>
-            <span className={styles.topBarSep} aria-hidden />
-            <Flex align="center" gap="2">
-              <ShieldCheck size={15} aria-hidden />
-              <Text size="1">มั่นใจได้ สินค้าคุณภาพ</Text>
-            </Flex>
+            {announcement.enabled && announcement.text && (
+              <>
+                <span className={styles.topBarSep} aria-hidden />
+                <Flex align="center" gap="2">
+                  <ShieldCheck size={15} aria-hidden />
+                  {announcement.href ? (
+                    <Text size="1" asChild><a href={announcement.href} className={styles.topBarLink}>{announcement.text}</a></Text>
+                  ) : (
+                    <Text size="1">{announcement.text}</Text>
+                  )}
+                </Flex>
+              </>
+            )}
           </Flex>
           <Box display={{ initial: "none", md: "block" }}>
             <Text size="1" asChild>

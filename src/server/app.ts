@@ -6,6 +6,7 @@ import { authRoutes } from "./routes/admin/auth";
 import { dashboardRoutes } from "./routes/admin/dashboard";
 import { orderRoutes } from "./routes/admin/orders";
 import { productRoutes } from "./routes/admin/products";
+import { categoryRoutes } from "./routes/admin/categories";
 import { stockRoutes } from "./routes/admin/stock";
 import { settingsRoutes } from "./routes/admin/settings";
 import { chatRoutes } from "./routes/admin/chats";
@@ -20,6 +21,7 @@ const admin = new Hono<AdminEnv>()
   .use("/dashboard/*", requireAdmin)
   .use("/orders/*", requireAdmin)
   .use("/products/*", requireAdmin)
+  .use("/categories/*", requireAdmin)
   .use("/stock/*", requireAdmin)
   .use("/settings/*", requireAdmin)
   .use("/chats/*", requireAdmin)
@@ -27,6 +29,7 @@ const admin = new Hono<AdminEnv>()
   .route("/dashboard", dashboardRoutes)
   .route("/orders", orderRoutes)
   .route("/products", productRoutes)
+  .route("/categories", categoryRoutes)
   .route("/stock", stockRoutes)
   .route("/settings", settingsRoutes)
   .route("/chats", chatRoutes)

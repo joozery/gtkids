@@ -8,6 +8,13 @@ import { z } from "../validate";
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "เวลาต้องอยู่ในรูปแบบ HH:MM");
 const money = (max: number) => z.number().int("ต้องเป็นจำนวนเต็ม").min(0, "ต้องไม่ติดลบ").max(max);
 
+const link = z
+  .string()
+  .trim()
+  .max(300)
+  .refine((v) => v === "" || /^(https?:\/\/|\/|tel:|mailto:)/i.test(v), "ลิงก์ต้องขึ้นต้นด้วย https:// หรือ / (เว้นว่างได้)");
+const social = z.object({ handle: z.string().trim().max(60), href: link });
+
 export const sectionSchemas = {
   store: z.object({
     closedMessage: z.string().trim().max(300),
@@ -52,6 +59,21 @@ export const sectionSchemas = {
         note: z.string().trim().max(500).optional(),
       })
       .refine((c) => c.rows.every((r) => r.length === c.columns.length), "จำนวนช่องในแต่ละแถวต้องเท่ากับจำนวนคอลัมน์"),
+  }),
+  storefront: z.object({
+    storefront: z.object({
+      hero: z.object({
+        eyebrow: z.string().trim().max(40),
+        title: z.string().trim().min(1, "กรอกหัวข้อแบนเนอร์").max(80),
+        subtitle: z.string().trim().max(160),
+        buttonText: z.string().trim().max(40),
+        buttonHref: link,
+        image: z.string().trim().max(500),
+      }),
+      announcement: z.object({ enabled: z.boolean(), text: z.string().trim().max(120), href: link }),
+      promo: z.object({ enabled: z.boolean(), text: z.string().trim().max(160) }),
+      socials: z.object({ line: social, facebook: social, tiktok: social }),
+    }),
   }),
   faq: z.object({
     faq: z.array(z.object({ q: z.string().trim().min(1, "กรอกคำถาม").max(200), a: z.string().trim().min(1, "กรอกคำตอบ").max(2000) })).max(40),

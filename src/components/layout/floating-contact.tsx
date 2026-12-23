@@ -4,12 +4,12 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowUp, MessageCircle, X } from "lucide-react";
-import { socials } from "@/lib/site";
+import type { Social } from "@/lib/site";
 import { SocialIcon } from "@/components/icons/social-icon";
 import styles from "./floating-contact.module.css";
 
 /** ปุ่มติดต่อลอยมุมขวาล่าง — กดแล้วขยายเป็น LINE / Facebook / TikTok (เฉพาะช่องทางที่มีลิงก์) + ปุ่มขึ้นบนสุด */
-export function FloatingContact() {
+export function FloatingContact({ socials }: { socials: Social[] }) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const root = useRef<HTMLDivElement>(null);

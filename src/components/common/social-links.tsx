@@ -1,4 +1,4 @@
-import { socials } from "@/lib/site";
+import { getSocials } from "@/server/queries/catalog";
 import { SocialIcon } from "@/components/icons/social-icon";
 import styles from "./social-links.module.css";
 
@@ -11,7 +11,8 @@ type Props = {
   className?: string;
 };
 
-export function SocialLinks({ tone = "mono", size = 16, showHandle = true, direction = "row", className }: Props) {
+export async function SocialLinks({ tone = "mono", size = 16, showHandle = true, direction = "row", className }: Props) {
+  const socials = await getSocials();
   return (
     <ul className={`${styles.list} ${className ?? ""}`} data-direction={direction}>
       {socials.map((s) => {

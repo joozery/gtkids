@@ -5,7 +5,7 @@ import NextLink from "next/link";
 import { Dialog, VisuallyHidden } from "@radix-ui/themes";
 import { ChevronRight, Home, LayoutGrid, Menu, PackageSearch, Ruler, X } from "lucide-react";
 import type { Category } from "@/lib/types";
-import { helpLinks, mainLinks, socials } from "@/lib/site";
+import { helpLinks, mainLinks, type Social } from "@/lib/site";
 import { SocialIcon } from "@/components/icons/social-icon";
 import { Logo } from "./logo";
 import styles from "./mobile-menu.module.css";
@@ -16,7 +16,7 @@ const webp = (src: string) =>
 const MAIN_ICONS = { "/": Home, "/products": LayoutGrid, "/size-guide": Ruler, "/track": PackageSearch } as const;
 
 /** เมนูมือถือ: แผงเลื่อนจากซ้าย ปุ่มใหญ่ กดง่าย — ปิดเองเมื่อเลือกลิงก์ */
-export function MobileMenu({ categories }: { categories: Pick<Category, "slug" | "name" | "image">[] }) {
+export function MobileMenu({ categories, socials }: { categories: Pick<Category, "slug" | "name" | "image">[]; socials: Social[] }) {
   return (
     <Dialog.Root>
       <Dialog.Trigger>

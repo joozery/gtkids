@@ -8,6 +8,7 @@ import type {
   PaymentMethod,
   ShippingAddress,
   SizeChart,
+  StorefrontSettings,
 } from "@/lib/types";
 
 export type CategoryDoc = { _id: string; name: string; image: string; sort: number };
@@ -113,6 +114,7 @@ export type SettingsDoc = {
   sender: { name: string; phone: string; address: string }; // ผู้ส่งบนใบปะหน้า
   sizeChart: SizeChart;
   faq: FaqItem[];
+  storefront: StorefrontSettings;
   apiKey?: { hash: string; preview: string; createdAt: Date };
   updatedAt: Date;
 };

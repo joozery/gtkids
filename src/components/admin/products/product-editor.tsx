@@ -70,7 +70,11 @@ const blank: Product = {
   variants: [{ key: k(), color: "", size: "", price: 0, stock: 0, active: true }],
 };
 
-const SIZES = ["80", "90", "100", "110", "120", "130", "140", "150"];
+const SIZE_GROUPS = [
+  { label: "ไซส์เด็ก (ซม.)", sizes: ["80", "90", "100", "110", "120", "130", "140", "150"] },
+  { label: "ไซส์มาตรฐาน", sizes: ["S", "M", "L", "XL", "2XL", "3XL"] },
+];
+const SIZES = SIZE_GROUPS.flatMap((g) => g.sizes);
 
 export function ProductEditor({ slug }: { slug?: string }) {
   const router = useRouter();
@@ -129,7 +133,7 @@ export function ProductEditor({ slug }: { slug?: string }) {
 
   function addBulk() {
     if (!bulk.color || bulk.sizes.length === 0) return;
-    const add = bulk.sizes.map((size) => ({
+    const add = [...bulk.sizes].sort((a, b) => SIZES.indexOf(a) - SIZES.indexOf(b)).map((size) => ({
       key: k(),
       color: bulk.color,
       pattern: bulk.pattern || undefined,
@@ -302,7 +306,10 @@ export function ProductEditor({ slug }: { slug?: string }) {
               <TextField.Root size="1" type="number" placeholder="สต็อก" style={{ width: 70 }} value={bulk.stock || ""} onChange={(e) => setBulk({ ...bulk, stock: num(e.target.value) })} />
             </Flex>
             <Flex gap="3" wrap="wrap" mt="2" align="center">
-              {SIZES.map((s) => (
+              {SIZE_GROUPS.map((g) => (
+                <Flex key={g.label} gap="3" wrap="wrap" align="center">
+                  <Text size="1" color="gray">{g.label}</Text>
+              {g.sizes.map((s) => (
                 <Text as="label" size="1" key={s}>
                   <Flex gap="1" align="center">
                     <Checkbox
@@ -313,6 +320,8 @@ export function ProductEditor({ slug }: { slug?: string }) {
                     {s}
                   </Flex>
                 </Text>
+              ))}
+                </Flex>
               ))}
               <Button size="1" variant="soft" onClick={addBulk} disabled={!bulk.color || bulk.sizes.length === 0}>
                 <Plus size={12} /> เพิ่ม {bulk.sizes.length || ""} แถว

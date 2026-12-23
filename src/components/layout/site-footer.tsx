@@ -2,8 +2,8 @@ import NextLink from "next/link";
 import Form from "next/form";
 import { Container, Flex, Grid, Text } from "@radix-ui/themes";
 import { Crown, Landmark, QrCode, Search, Star } from "lucide-react";
-import { getCategories } from "@/server/queries/catalog";
-import { helpLinks, site, socials } from "@/lib/site";
+import { getCategories, getSocials } from "@/server/queries/catalog";
+import { helpLinks, site } from "@/lib/site";
 import { SocialIcon } from "@/components/icons/social-icon";
 import styles from "./footer.module.css";
 
@@ -14,7 +14,7 @@ const supportLinks = [
 ];
 
 export async function SiteFooter() {
-  const categories = await getCategories();
+  const [categories, socials] = await Promise.all([getCategories(), getSocials()]);
   return (
     <footer className={styles.footer}>
       {/* ขอบคลื่นด้านบน ตามแบบ mockup */}

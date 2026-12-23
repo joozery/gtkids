@@ -1,4 +1,4 @@
-import type { DaySchedule, FaqItem, SizeChart } from "@/lib/types";
+import type { DaySchedule, FaqItem, SizeChart, StorefrontSettings } from "@/lib/types";
 
 export type AdminSettings = {
   storeOpen: boolean;
@@ -15,6 +15,7 @@ export type AdminSettings = {
   sender: { name: string; phone: string; address: string };
   sizeChart: SizeChart;
   faq: FaqItem[];
+  storefront: StorefrontSettings;
   apiKey?: { preview: string; createdAt: string };
   status: { open: boolean; message: string };
 };
@@ -26,6 +27,7 @@ export const SECTION_KEYS = {
   payment: ["payment"],
   sizes: ["sizeChart"],
   faq: ["faq"],
+  storefront: ["storefront"],
 } as const satisfies Record<string, readonly (keyof AdminSettings)[]>;
 
 export type SettingsSection = keyof typeof SECTION_KEYS;

@@ -2,7 +2,7 @@
 
 import NextLink from "next/link";
 import { usePathname } from "next/navigation";
-import { Code2, HelpCircle, Plug, Ruler, Store, Truck, Wallet, type LucideIcon } from "lucide-react";
+import { Code2, HelpCircle, LayoutTemplate, Plug, Ruler, Store, Truck, Wallet, type LucideIcon } from "lucide-react";
 import styles from "./settings.module.css";
 
 type Item = { href: string; label: string; desc: string; icon: LucideIcon };
@@ -19,6 +19,7 @@ const groups: { title: string; items: Item[] }[] = [
   {
     title: "หน้าร้าน",
     items: [
+      { href: "/admin/settings/storefront", label: "ปรับแต่งหน้าร้าน", desc: "แบนเนอร์ ประกาศ โซเชียล", icon: LayoutTemplate },
       { href: "/admin/settings/sizes", label: "ตารางไซส์", desc: "ตารางเทียบไซส์ในหน้าสินค้า", icon: Ruler },
       { href: "/admin/settings/faq", label: "คำถามที่พบบ่อย", desc: "หน้า FAQ ของร้าน", icon: HelpCircle },
     ],

@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import NextLink from "next/link";
 import { LegalPage } from "@/components/legal/legal-page";
-import { socials } from "@/lib/site";
+import { getSocials } from "@/server/queries/catalog";
 
 export const metadata: Metadata = {
   title: "การขอลบข้อมูล",
   description: "วิธีขอให้ GT Kids ลบข้อมูลส่วนบุคคลและประวัติแชตของคุณ",
 };
 
-export default function DataDeletionPage() {
-  const line = socials.find((s) => s.id === "line");
+export default async function DataDeletionPage() {
+  const line = (await getSocials()).find((s) => s.id === "line");
   return (
     <LegalPage title="การขอลบข้อมูล" subtitle="วิธีขอให้ร้านลบข้อมูลส่วนบุคคลและประวัติแชตของคุณ">
       <p>

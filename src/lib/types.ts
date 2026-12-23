@@ -95,6 +95,16 @@ export type FaqItem = { q: string; a: string };
 export type DaySchedule = { closed: boolean; open: string; close: string };
 
 /** ส่วนของการตั้งค่าที่เปิดให้หน้าร้านเห็น */
+export type SocialSetting = { handle: string; href: string };
+
+/** ข้อความ/รูป/ช่องทางติดต่อบนหน้าร้าน — แก้ได้ที่หลังบ้าน "ปรับแต่งหน้าร้าน" */
+export type StorefrontSettings = {
+  hero: { eyebrow: string; title: string; subtitle: string; buttonText: string; buttonHref: string; image: string };
+  announcement: { enabled: boolean; text: string; href: string };
+  promo: { enabled: boolean; text: string };
+  socials: { line: SocialSetting; facebook: SocialSetting; tiktok: SocialSetting };
+};
+
 export type PublicSettings = {
   storeOpen: boolean;
   closedMessage: string;
@@ -107,4 +117,5 @@ export type PublicSettings = {
   };
   sizeChart: SizeChart;
   faq: FaqItem[];
+  storefront: StorefrontSettings;
 };

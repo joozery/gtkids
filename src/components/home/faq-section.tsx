@@ -2,14 +2,14 @@ import NextLink from "next/link";
 import { Button, Heading, Text } from "@radix-ui/themes";
 import { ArrowRight, MessageCircleQuestion } from "lucide-react";
 import { getStoreContent } from "@/server/queries/catalog";
-import { socials } from "@/lib/site";
+import { getSocials } from "@/server/queries/catalog";
 import { SocialIcon } from "@/components/icons/social-icon";
 import { FaqList } from "@/components/info/faq-list";
 import styles from "./size-faq.module.css";
 
 export async function FaqSection() {
   const { faq } = await getStoreContent();
-  const line = socials.find((s) => s.id === "line");
+  const line = (await getSocials()).find((s) => s.id === "line");
   return (
     <section className={styles.faqWrap} aria-labelledby="faq-title">
       <div className={styles.faqIntro}>

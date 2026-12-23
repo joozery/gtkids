@@ -1,5 +1,6 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
+import { socials as defaultSocials, type Social } from "@/lib/site";
 import { cols, isDbConfigured } from "../db";
 import { toCategory, toDetail, toSummary } from "../services/catalog";
 import { getSettings, toPublicSettings, defaultSettings } from "../services/settings";
@@ -45,11 +46,20 @@ export async function getProduct(slug: string): Promise<ProductDetail | null> {
 }
 
 /** การตั้งค่าที่ไม่ขึ้นกับเวลา (ไซส์ FAQ ค่าส่ง) — สถานะเปิด/ปิดร้านต้องถาม /api/store สด */
-export async function getStoreContent(): Promise<Pick<PublicSettings, "sizeChart" | "faq" | "shippingFee" | "freeShippingMin">> {
+export async function getStoreContent(): Promise<Pick<PublicSettings, "sizeChart" | "faq" | "shippingFee" | "freeShippingMin" | "storefront">> {
   "use cache";
   cacheTag(SETTINGS_TAG);
   cacheLife("hours");
   const s = isDbConfigured() ? toPublicSettings(await getSettings(true)) : toPublicSettings({ ...defaultSettings, updatedAt: new Date(0) });
-  return { sizeChart: s.sizeChart, faq: s.faq, shippingFee: s.shippingFee, freeShippingMin: s.freeShippingMin };
+  return { sizeChart: s.sizeChart, faq: s.faq, shippingFee: s.shippingFee, freeShippingMin: s.freeShippingMin, storefront: s.storefront };
+}
+
+/** ช่องทางโซเชียลของร้าน (ค่าจากหลังบ้าน ทับค่าเริ่มต้นใน site.ts) */
+export async function getSocials(): Promise<Social[]> {
+  const { storefront } = await getStoreContent();
+  return defaultSocials.map((d) => {
+    const o = storefront.socials[d.id];
+    return { ...d, handle: o?.handle || d.handle, href: o ? o.href || undefined : d.href };
+  });
 }
 

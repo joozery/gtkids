@@ -1,18 +1,30 @@
 import Image from "next/image";
 import NextLink from "next/link";
 import { ArrowRight, Sun } from "lucide-react";
+import { getStoreContent } from "@/server/queries/catalog";
 import styles from "./home.module.css";
 
-export function Hero() {
+const DEFAULT_IMAGE = "/images/kids-sky.webp";
+
+export async function Hero() {
+  const { hero } = (await getStoreContent()).storefront;
+  const lines = hero.title.split("\n");
+  const custom = Boolean(hero.image);
   return (
     <section className={styles.hero}>
       <div className={styles.copy}>
-        <span><Sun aria-hidden size={24} /> GT KIDS</span>
-        <h1>เสื้อผ้าเด็ก<br />ใส่สนุกทุกวัน</h1>
-        <p>ผ้านุ่ม ใส่สบาย พร้อมลุยทุกการเล่น</p>
-        <NextLink href="/products">เลือกซื้อสินค้า <ArrowRight size={19} /></NextLink>
+        {hero.eyebrow && <span><Sun aria-hidden size={24} /> {hero.eyebrow}</span>}
+        <h1>
+          {lines.map((l, i) => (
+            <span key={i} style={{ display: "contents" }}>{i > 0 && <br />}{l}</span>
+          ))}
+        </h1>
+        {hero.subtitle && <p>{hero.subtitle}</p>}
+        {hero.buttonText && hero.buttonHref && (
+          <NextLink href={hero.buttonHref}>{hero.buttonText} <ArrowRight size={19} /></NextLink>
+        )}
       </div>
-      <Image src="/images/kids-sky.webp" alt="เด็กสองคนในเสื้อลายทางและชุดเอี๊ยมยีนส์หัวเราะด้วยกัน"
+      <Image src={hero.image || DEFAULT_IMAGE} alt={custom ? hero.title.replace(/\n/g, " ") : "เด็กสองคนในเสื้อลายทางและชุดเอี๊ยมยีนส์หัวเราะด้วยกัน"}
         width={1536} height={1024} preload unoptimized className={styles.heroImage} />
     </section>
   );

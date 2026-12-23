@@ -1,11 +1,12 @@
 import { ArrowUpRight } from "lucide-react";
-import { socials } from "@/lib/site";
+import { getSocials } from "@/server/queries/catalog";
 import { SocialIcon } from "@/components/icons/social-icon";
 import styles from "./contact.module.css";
 
 const HINT = { line: "ตอบไวที่สุด แชทได้เลย", facebook: "ทักข้อความเพจ", tiktok: "ติดตามคลิปสินค้า" } as const;
 
-export function ContactChannels() {
+export async function ContactChannels() {
+  const socials = await getSocials();
   return (
     <ul className={styles.channels}>
       {socials.map((s) => {

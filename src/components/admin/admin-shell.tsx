@@ -22,6 +22,7 @@ import {
   ScanLine,
   Settings,
   ShoppingBag,
+  Tags,
   Users,
   X,
   type LucideIcon,
@@ -52,6 +53,7 @@ const groups: { title: string; items: NavItem[] }[] = [
     title: "สินค้า",
     items: [
       { href: "/admin/products", label: "สินค้า", icon: Package },
+      { href: "/admin/categories", label: "หมวดหมู่", icon: Tags },
       { href: "/admin/stock", label: "สต็อก", icon: Boxes, badge: "low" },
       { href: "/admin/scan", label: "สแกน QR / SKU", icon: ScanLine },
     ],

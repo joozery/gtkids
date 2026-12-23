@@ -1,8 +1,29 @@
 import "server-only";
 import { cols } from "../db";
 import type { SettingsDoc } from "../types";
-import type { PublicSettings } from "@/lib/types";
+import type { PublicSettings, StorefrontSettings } from "@/lib/types";
 import { bangkokParts } from "./time";
+import { socials as defaultSocials } from "@/lib/site";
+
+const soc = (id: "line" | "facebook" | "tiktok") => {
+  const s = defaultSocials.find((x) => x.id === id);
+  return { handle: s?.handle ?? "", href: s?.href ?? "" };
+};
+
+/** ค่าเริ่มต้น = หน้าตาเดิมของร้าน (ยังไม่เคยแก้ที่หลังบ้านก็แสดงเหมือนเดิม) */
+export const defaultStorefront: StorefrontSettings = {
+  hero: {
+    eyebrow: "GT KIDS",
+    title: "เสื้อผ้าเด็ก\nใส่สนุกทุกวัน",
+    subtitle: "ผ้านุ่ม ใส่สบาย พร้อมลุยทุกการเล่น",
+    buttonText: "เลือกซื้อสินค้า",
+    buttonHref: "/products",
+    image: "",
+  },
+  announcement: { enabled: true, text: "มั่นใจได้ สินค้าคุณภาพ", href: "" },
+  promo: { enabled: true, text: "" },
+  socials: { line: soc("line"), facebook: soc("facebook"), tiktok: soc("tiktok") },
+};
 
 export const defaultSettings: Omit<SettingsDoc, "updatedAt"> = {
   _id: "store",
@@ -34,6 +55,7 @@ export const defaultSettings: Omit<SettingsDoc, "updatedAt"> = {
     ],
     note: "แนะนำให้วัดส่วนสูงของน้องแล้วเลือกไซส์ที่ใกล้เคียง หากอยู่ระหว่างไซส์ แนะนำให้เลือกไซส์ที่ใหญ่ขึ้น",
   },
+  storefront: defaultStorefront,
   faq: [
     { q: "สั่งซื้ออย่างไร?", a: "เลือกสินค้า สี และไซส์ที่ต้องการ กดเพิ่มลงตะกร้า แล้วกรอกที่อยู่จัดส่งและเลือกวิธีชำระเงินในหน้าสั่งซื้อ" },
     { q: "ชำระเงินได้ช่องทางไหนบ้าง?", a: "ชำระผ่านพร้อมเพย์ (สแกน QR) หรือโอนเข้าบัญชีธนาคาร แล้วแนบสลิปในหน้าคำสั่งซื้อ" },
@@ -50,7 +72,8 @@ export async function getSettings(fresh = false): Promise<SettingsDoc> {
   if (!fresh && cache && Date.now() - cache.at < 5_000) return cache.value;
   const { settings } = await cols();
   const doc = await settings.findOne({ _id: "store" });
-  const value: SettingsDoc = { ...defaultSettings, updatedAt: new Date(0), ...doc } as SettingsDoc;
+  const value = { ...defaultSettings, updatedAt: new Date(0), ...doc } as SettingsDoc;
+  value.storefront = { ...defaultStorefront, ...doc?.storefront };
   cache = { at: Date.now(), value };
   return value;
 }
@@ -87,6 +110,7 @@ export function toPublicSettings(s: SettingsDoc): PublicSettings {
     },
     sizeChart: s.sizeChart,
     faq: s.faq,
+    storefront: s.storefront,
   };
 }
 
