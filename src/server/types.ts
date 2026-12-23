@@ -112,7 +112,7 @@ export type SettingsDoc = {
   payment: {
     promptpay: { enabled: boolean; id: string; name: string };
     bank: { enabled: boolean; bankName: string; accountName: string; accountNo: string };
-    cod: { enabled: boolean; feePercent: number; note: string };
+    cod: { enabled: boolean; feeMode: "percent" | "fixed"; feePercent: number; feeFixed: number; note: string };
   };
   sender: { name: string; phone: string; address: string }; // ผู้ส่งบนใบปะหน้า
   sizeChart: SizeChart;

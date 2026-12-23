@@ -1,11 +1,11 @@
 "use client";
 
-import { Flex, Select, Switch, Text, TextField } from "@radix-ui/themes";
+import { Flex, SegmentedControl, Select, Switch, Text, TextField } from "@radix-ui/themes";
 import { Banknote, Landmark, QrCode } from "lucide-react";
 import { FormField } from "@/components/ui/form-field";
 import { BankLogo } from "@/components/common/bank-logo";
 import { BANKS, findBank } from "@/lib/banks";
-import { codFeeFor, fmtPercent } from "@/lib/cod";
+import { codFeeBadge, codFeeFor } from "@/lib/cod";
 import { useSettingsSection } from "../use-settings-section";
 import { Hint, SectionPage, SettingsCard } from "../settings-ui";
 import styles from "../settings.module.css";
@@ -83,25 +83,45 @@ export function PaymentSettings() {
               {p.cod.enabled ? (
                 <>
                   <div className={styles.grid2}>
-                    <label>
-                      <Text as="div" size="2" mb="1" weight="medium">ค่าธรรมเนียม COD (%)</Text>
-                      <TextField.Root
-                        type="number"
-                        inputMode="decimal"
-                        min={0}
-                        max={50}
-                        step="0.5"
-                        value={String(p.cod.feePercent)}
-                        onChange={(e) => setCod({ feePercent: e.target.value === "" ? 0 : Math.max(0, Number(e.target.value)) })}
-                      >
-                        <TextField.Slot side="right">%</TextField.Slot>
-                      </TextField.Root>
-                    </label>
+                    <div>
+                      <Text as="div" size="2" mb="1" weight="medium">ค่าธรรมเนียม COD</Text>
+                      <SegmentedControl.Root size="2" value={p.cod.feeMode} onValueChange={(v) => setCod({ feeMode: v as "percent" | "fixed" })} style={{ width: "100%", marginBottom: 8 }}>
+                        <SegmentedControl.Item value="percent">เป็น % ของยอด</SegmentedControl.Item>
+                        <SegmentedControl.Item value="fixed">เป็นจำนวนเงิน (บาท)</SegmentedControl.Item>
+                      </SegmentedControl.Root>
+                      {p.cod.feeMode === "percent" ? (
+                        <TextField.Root
+                          type="number"
+                          inputMode="decimal"
+                          min={0}
+                          max={50}
+                          step="0.5"
+                          aria-label="ค่าธรรมเนียม COD เป็นเปอร์เซ็นต์"
+                          value={String(p.cod.feePercent)}
+                          onChange={(e) => setCod({ feePercent: e.target.value === "" ? 0 : Math.max(0, Number(e.target.value)) })}
+                        >
+                          <TextField.Slot side="right">%</TextField.Slot>
+                        </TextField.Root>
+                      ) : (
+                        <TextField.Root
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          max={10000}
+                          step="1"
+                          aria-label="ค่าธรรมเนียม COD เป็นบาท"
+                          value={String(p.cod.feeFixed)}
+                          onChange={(e) => setCod({ feeFixed: e.target.value === "" ? 0 : Math.max(0, Math.round(Number(e.target.value))) })}
+                        >
+                          <TextField.Slot side="right">บาท</TextField.Slot>
+                        </TextField.Root>
+                      )}
+                    </div>
                     <FormField label="ข้อความอธิบายที่ลูกค้าเห็น" placeholder="เช่น ชำระเงินสดกับพนักงานขนส่ง" maxLength={200} value={p.cod.note} onChange={(e) => setCod({ note: e.target.value })} />
                   </div>
                   <Hint>
-                    คิดจาก (ค่าสินค้า + ค่าส่ง) ปัดขึ้นเป็นบาทเต็ม ลูกค้าจะเห็น “COD +{fmtPercent(p.cod.feePercent)}%” ตอนเลือกวิธีชำระเงิน
-                    · ตัวอย่าง: ออเดอร์ 500 + ส่ง 50 → ค่าธรรมเนียม ฿{codFeeFor(550, p.cod.feePercent)} → เก็บปลายทาง ฿{550 + codFeeFor(550, p.cod.feePercent)}
+                    {p.cod.feeMode === "percent" ? "คิดจาก (ค่าสินค้า + ค่าส่ง) ปัดขึ้นเป็นบาทเต็ม" : "คิดคงที่ต่อ 1 ออเดอร์ ไม่ว่ายอดเท่าไร"} ลูกค้าจะเห็น “COD {codFeeBadge(p.cod)}” ตอนเลือกวิธีชำระเงิน
+                    · ตัวอย่าง: ออเดอร์ 500 + ส่ง 50 → ค่าธรรมเนียม ฿{codFeeFor(550, p.cod)} → เก็บปลายทาง ฿{550 + codFeeFor(550, p.cod)}
                   </Hint>
                 </>
               ) : (

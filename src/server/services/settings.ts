@@ -40,7 +40,7 @@ export const defaultSettings: Omit<SettingsDoc, "updatedAt"> = {
   payment: {
     promptpay: { enabled: true, id: "", name: "" },
     bank: { enabled: true, bankName: "", accountName: "", accountNo: "" },
-    cod: { enabled: false, feePercent: 3, note: "ชำระเงินสดกับพนักงานขนส่งเมื่อได้รับสินค้า" },
+    cod: { enabled: false, feeMode: "percent", feePercent: 3, feeFixed: 30, note: "ชำระเงินสดกับพนักงานขนส่งเมื่อได้รับสินค้า" },
   },
   sender: { name: "GT Kids", phone: "", address: "" },
   // ตารางเทียบไซส์ตามส่วนสูง/อายุโดยประมาณ — แก้ได้ในหลังบ้าน
@@ -74,7 +74,7 @@ export async function getSettings(fresh = false): Promise<SettingsDoc> {
   const { settings } = await cols();
   const doc = await settings.findOne({ _id: "store" });
   const value = { ...defaultSettings, updatedAt: new Date(0), ...doc } as SettingsDoc;
-  value.payment = { ...defaultSettings.payment, ...doc?.payment };
+  value.payment = { ...defaultSettings.payment, ...doc?.payment, cod: { ...defaultSettings.payment.cod, ...doc?.payment?.cod } };
   value.storefront = { ...defaultStorefront, ...doc?.storefront };
   cache = { at: Date.now(), value };
   return value;
@@ -109,7 +109,7 @@ export function toPublicSettings(s: SettingsDoc): PublicSettings {
     payment: {
       promptpay: { enabled: s.payment.promptpay.enabled && Boolean(s.payment.promptpay.id) },
       bank: { enabled: bank.enabled && Boolean(bank.accountNo), bankName: bank.bankName, accountName: bank.accountName, accountNo: bank.accountNo },
-      cod: { enabled: s.payment.cod.enabled, feePercent: s.payment.cod.feePercent, note: s.payment.cod.note },
+      cod: { ...s.payment.cod },
     },
     sizeChart: s.sizeChart,
     faq: s.faq,

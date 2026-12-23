@@ -49,6 +49,8 @@ export const sectionSchemas = {
         }),
         cod: z.object({
           enabled: z.boolean(),
+          feeMode: z.enum(["percent", "fixed"]),
+          feeFixed: z.number().int("ต้องเป็นจำนวนเต็ม").min(0, "ค่าธรรมเนียมต้องไม่ติดลบ").max(10_000, "ค่าธรรมเนียมสูงสุด 10,000 บาท"),
           feePercent: z.number().min(0, "ค่าธรรมเนียมต้องไม่ติดลบ").max(50, "ค่าธรรมเนียมสูงสุด 50%"),
           note: z.string().trim().max(200),
         }),

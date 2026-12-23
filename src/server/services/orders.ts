@@ -70,7 +70,7 @@ export async function createOrder(input: CreateOrderInput) {
   const subtotal = items.reduce((n, i) => n + i.price * i.qty, 0);
   const shippingFee = shippingFeeFor(subtotal, settings);
   const isCod = input.paymentMethod === "cod";
-  const codFee = isCod ? codFeeFor(subtotal + shippingFee, settings.payment.cod.feePercent) : 0;
+  const codFee = isCod ? codFeeFor(subtotal + shippingFee, settings.payment.cod) : 0;
   const orderNo = await nextOrderNo();
 
   await reserveStock(items, { reason: "order", ref: orderNo });
@@ -93,7 +93,7 @@ export async function createOrder(input: CreateOrderInput) {
     ...(isCod ? {} : { expiresAt: new Date(now.getTime() + settings.paymentTimeoutMin * 60_000) }),
     history: [
       isCod
-        ? { status: "paid" as const, at: now, note: `เก็บเงินปลายทาง (ค่าธรรมเนียม ${fmtPercent(settings.payment.cod.feePercent)}% = ${formatPrice(codFee)})` }
+        ? { status: "paid" as const, at: now, note: `เก็บเงินปลายทาง (ค่าธรรมเนียม ${settings.payment.cod.feeMode === "fixed" ? "คงที่" : `${fmtPercent(settings.payment.cod.feePercent)}%`} = ${formatPrice(codFee)})` }
         : { status: "pending_payment" as const, at: now },
     ],
     createdAt: now,

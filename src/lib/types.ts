@@ -119,7 +119,7 @@ export type PublicSettings = {
   payment: {
     promptpay: { enabled: boolean };
     bank: { enabled: boolean; bankName: string; accountName: string; accountNo: string };
-    cod: { enabled: boolean; feePercent: number; note: string };
+    cod: { enabled: boolean; feeMode: "percent" | "fixed"; feePercent: number; feeFixed: number; note: string };
   };
   sizeChart: SizeChart;
   faq: FaqItem[];
