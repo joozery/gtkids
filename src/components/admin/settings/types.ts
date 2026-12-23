@@ -17,7 +17,7 @@ export type AdminSettings = {
   sizeChart: SizeChart;
   faq: FaqItem[];
   storefront: StorefrontSettings;
-  affiliate: { enabled: boolean; mode: "percent" | "fixed"; percent: number; fixed: number; windowDays: number };
+  affiliate: { enabled: boolean; applyOpen: boolean; mode: "percent" | "fixed"; percent: number; fixed: number; windowDays: number };
   apiKey?: { preview: string; createdAt: string };
   status: { open: boolean; message: string };
 };

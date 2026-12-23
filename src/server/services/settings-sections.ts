@@ -81,6 +81,7 @@ export const sectionSchemas = {
   affiliate: z.object({
     affiliate: z.object({
       enabled: z.boolean(),
+      applyOpen: z.boolean(),
       mode: z.enum(["percent", "fixed"]),
       percent: z.number().min(0, "ต้องไม่ติดลบ").max(50, "คอมสูงสุด 50%"),
       fixed: z.number().int("ต้องเป็นจำนวนเต็ม").min(0, "ต้องไม่ติดลบ").max(10_000, "สูงสุด 10,000 บาท"),

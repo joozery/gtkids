@@ -16,7 +16,7 @@ import {
   Text,
   TextField,
 } from "@radix-ui/themes";
-import { AlertCircle, Check, Copy, Link2, MoreHorizontal, Pencil, Trash2, UserPlus, Wallet } from "lucide-react";
+import { AlertCircle, BookOpen, Check, ChevronDown, Copy, Link2, MoreHorizontal, Pencil, Trash2, UserPlus, Wallet } from "lucide-react";
 import { api } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
 import { commissionColor, commissionLabel, rateText, type AffiliateRate, type CommissionState } from "@/lib/affiliate";
@@ -54,8 +54,14 @@ const STATUS = {
 const inviteUrl = (token: string) => `${window.location.origin}/affiliate/join/${token}`;
 const dt = (s: string) => new Date(s).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" });
 
+type Application = {
+  customerId: string; status: "pending" | "approved" | "rejected"; name: string; phone: string; channel: string; note: string;
+  submittedAt: string; decidedAt: string | null; decisionNote: string; accountName: string; email: string | null; providers: string[];
+};
+
 type Modal =
   | { kind: "invite" }
+  | { kind: "approve" | "reject"; app: Application }
   | { kind: "edit" | "detail" | "delete"; row: Row }
   | { kind: "link"; name: string; url: string }
   | null;
@@ -63,6 +69,8 @@ type Modal =
 export function AffiliatesView() {
   const { data: me } = useAdmin<{ user: AdminUser }>("/me");
   const { data, error, mutate } = useAdmin<{ affiliates: Row[] }>("/affiliates");
+  const apps = useAdmin<{ applications: Application[] }>("/affiliates/applications");
+  const pendingApps = apps.data?.applications.filter((a) => a.status === "pending") ?? [];
   const [modal, setModal] = useState<Modal>(null);
   const [notice, setNotice] = useState<string>();
   const owner = me?.user.role === "owner";
@@ -71,6 +79,7 @@ export function AffiliatesView() {
     setModal(null);
     if (msg) setNotice(msg);
     mutate();
+    apps.mutate();
   };
 
   async function reinvite(row: Row) {
@@ -101,6 +110,8 @@ export function AffiliatesView() {
         actions={owner ? <Button onClick={() => setModal({ kind: "invite" })}><UserPlus size={16} /> เชิญนายหน้า</Button> : undefined}
       />
 
+      <Guide />
+
       {notice && (
         <Callout.Root color="green" mb="3" size="1">
           <Callout.Icon><Check size={16} /></Callout.Icon>
@@ -112,6 +123,33 @@ export function AffiliatesView() {
           <Callout.Icon><AlertCircle size={16} /></Callout.Icon>
           <Callout.Text>{error.message}</Callout.Text>
         </Callout.Root>
+      )}
+
+      {pendingApps.length > 0 && (
+        <div className={styles.apps}>
+          <Flex align="center" gap="2" mb="2">
+            <Text size="3" weight="bold">ใบสมัครรอตรวจสอบ</Text>
+            <Badge color="amber" size="2">{pendingApps.length}</Badge>
+          </Flex>
+          {pendingApps.map((a) => (
+            <div key={a.customerId} className={styles.appRow}>
+              <div style={{ flex: 1, minWidth: 220 }}>
+                <Text as="div" weight="medium">{a.name} <Text size="1" color="gray">· {a.phone}</Text></Text>
+                <Text as="div" size="2" color="gray">ช่องทางขาย: {a.channel}</Text>
+                {a.note && <Text as="div" size="2" color="gray">ข้อความ: {a.note}</Text>}
+                <Text as="div" size="1" color="gray">
+                  บัญชี {a.providers.map((p) => (p === "line" ? "LINE" : "Google")).join("/")} ({a.accountName}{a.email ? ` · ${a.email}` : ""}) · ส่งเมื่อ {dt(a.submittedAt)}
+                </Text>
+              </div>
+              {owner && (
+                <Flex gap="2">
+                  <Button size="2" onClick={() => setModal({ kind: "approve", app: a })}>อนุมัติ</Button>
+                  <Button size="2" variant="soft" color="red" onClick={() => setModal({ kind: "reject", app: a })}>ปฏิเสธ</Button>
+                </Flex>
+              )}
+            </div>
+          ))}
+        </div>
       )}
 
       <AffiliateSettings />
@@ -192,6 +230,8 @@ export function AffiliatesView() {
       </div>
 
       {modal?.kind === "invite" && <InviteDialog onClose={() => setModal(null)} onCreated={(name, url) => { mutate(); setModal({ kind: "link", name, url }); }} />}
+      {modal?.kind === "approve" && <ApproveDialog app={modal.app} onClose={() => setModal(null)} onDone={done} />}
+      {modal?.kind === "reject" && <RejectDialog app={modal.app} onClose={() => setModal(null)} onDone={done} />}
       {modal?.kind === "link" && <LinkDialog name={modal.name} url={modal.url} onClose={() => setModal(null)} />}
       {modal?.kind === "edit" && <EditDialog row={modal.row} onClose={() => setModal(null)} onDone={done} />}
       {modal?.kind === "detail" && <DetailDialog row={modal.row} owner={owner} onClose={() => setModal(null)} onChanged={() => mutate()} />}
@@ -232,6 +272,12 @@ function AffiliateSettings() {
                     </TextField.Root>
                   </div>
                 </div>
+                <Text as="label" size="2" mt="3" style={{ display: "block" }}>
+                  <Flex gap="2" align="center">
+                    <Switch checked={af.applyOpen} onCheckedChange={(applyOpen) => set({ applyOpen })} />
+                    เปิดรับสมัครนายหน้าจากหน้า “บัญชีของฉัน” (ลูกค้าส่งใบสมัคร ร้านอนุมัติ)
+                  </Flex>
+                </Text>
                 <Hint>
                   คิดจากยอดสินค้าอย่างเดียว (ไม่รวมค่าส่ง/ค่าธรรมเนียม COD) · ออเดอร์โอนเงินนับคอมเมื่อชำระแล้ว ส่วนเก็บเงินปลายทางนับเมื่อจัดส่งแล้ว ·
                   ถ้าลูกค้ากดลิงก์แล้วกลับมาสั่งซื้อภายใน {af.windowDays} วัน ก็นับให้นายหน้าคนนั้น (ลิงก์ล่าสุดชนะ)
@@ -522,5 +568,153 @@ function DeleteDialog({ row, onClose, onDone }: { row: Row; onClose: () => void;
         </Flex>
       </AlertDialog.Content>
     </AlertDialog.Root>
+  );
+}
+
+function ApproveDialog({ app, onClose, onDone }: { app: Application; onClose: () => void; onDone: (m: string) => void }) {
+  const [code, setCode] = useState("");
+  const [custom, setCustom] = useState(false);
+  const [rate, setRate] = useState<AffiliateRate>({ mode: "percent", percent: 5, fixed: 0 });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(undefined);
+    try {
+      await api(`/admin/affiliates/applications/${app.customerId}/approve`, { body: { code: code.trim() || undefined, rate: custom ? rate : undefined } });
+      onDone(`อนุมัติ ${app.name} แล้ว — เข้าหน้านายหน้าได้ด้วย LINE/Google ที่สมัครไว้`);
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
+  }
+  return (
+    <Dialog.Root open onOpenChange={(o) => !o && !busy && onClose()}>
+      <Dialog.Content maxWidth="460px">
+        <Dialog.Title>อนุมัติ {app.name}</Dialog.Title>
+        <Dialog.Description size="2" color="gray" mb="4">ระบบจะสร้างบัญชีนายหน้าให้ทันที เขาเข้าสู่ระบบด้วย LINE/Google เดียวกับที่สมัคร ไม่ต้องตั้งรหัสผ่าน</Dialog.Description>
+        <form onSubmit={submit}>
+          <Flex direction="column" gap="3">
+            <label>
+              <Text as="div" size="2" mb="1" weight="medium">รหัสนายหน้า (ไม่บังคับ)</Text>
+              <TextField.Root maxLength={20} placeholder="เว้นว่าง = สุ่มให้" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} />
+            </label>
+            <Text as="label" size="2">
+              <Flex gap="2" align="center"><Switch checked={custom} onCheckedChange={setCustom} /> ตั้งอัตราคอมเฉพาะคนนี้</Flex>
+            </Text>
+            {custom && <RateFields value={rate} onChange={setRate} />}
+            {error && <Callout.Root color="red" size="1"><Callout.Icon><AlertCircle size={16} /></Callout.Icon><Callout.Text>{error}</Callout.Text></Callout.Root>}
+          </Flex>
+          <Flex gap="3" mt="4" justify="end">
+            <Button type="button" variant="soft" color="gray" onClick={onClose} disabled={busy}>ยกเลิก</Button>
+            <Button type="submit" loading={busy}>อนุมัติ</Button>
+          </Flex>
+        </form>
+      </Dialog.Content>
+    </Dialog.Root>
+  );
+}
+
+function RejectDialog({ app, onClose, onDone }: { app: Application; onClose: () => void; onDone: (m: string) => void }) {
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  async function submit() {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await api(`/admin/affiliates/applications/${app.customerId}/reject`, { body: { note } });
+      onDone(`ปฏิเสธใบสมัครของ ${app.name} แล้ว`);
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
+  }
+  return (
+    <AlertDialog.Root open onOpenChange={(o) => !o && !busy && onClose()}>
+      <AlertDialog.Content maxWidth="440px">
+        <AlertDialog.Title>ปฏิเสธใบสมัคร {app.name}?</AlertDialog.Title>
+        <AlertDialog.Description size="2" mb="3">ผู้สมัครจะเห็นสถานะ “ไม่ผ่าน” พร้อมเหตุผลที่คุณใส่ และสมัครใหม่ได้</AlertDialog.Description>
+        <TextField.Root placeholder="เหตุผล (ไม่บังคับ)" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
+        {error && <Callout.Root color="red" size="1" mt="3"><Callout.Icon><AlertCircle size={16} /></Callout.Icon><Callout.Text>{error}</Callout.Text></Callout.Root>}
+        <Flex gap="3" mt="4" justify="end">
+          <Button variant="soft" color="gray" onClick={onClose} disabled={busy}>ยกเลิก</Button>
+          <Button color="red" loading={busy} onClick={submit}>ปฏิเสธ</Button>
+        </Flex>
+      </AlertDialog.Content>
+    </AlertDialog.Root>
+  );
+}
+
+/* ── คู่มือใช้งาน (พับเก็บได้) ── */
+function Guide() {
+  return (
+    <details className={styles.guide}>
+      <summary>
+        <BookOpen size={18} aria-hidden />
+        <b>คู่มือการใช้งานระบบนายหน้า</b>
+        <Text size="1" color="gray">ขั้นตอนตั้งค่า เพิ่มนายหน้า กติกาค่าคอม และการจ่ายเงิน</Text>
+        <ChevronDown size={18} className={styles.guideChev} aria-hidden />
+      </summary>
+      <div className={styles.guideBody}>
+        <section>
+          <h3>1. ตั้งค่าครั้งแรก</h3>
+          <ol>
+            <li>เปิดสวิตช์ <b>คอมมิชชันนายหน้า</b> ในส่วน “ตั้งค่าระบบนายหน้า” ด้านล่าง</li>
+            <li>เลือกอัตราคอมเริ่มต้น (<b>% ของยอดสินค้า</b> หรือ <b>บาทต่อออเดอร์</b>) และจำนวนวันที่ลิงก์มีผล (ค่าเริ่มต้น 7 วัน)</li>
+            <li>ถ้าอยากให้ลูกค้าสมัครเองได้ เปิดสวิตช์ <b>เปิดรับสมัครนายหน้าจากหน้า “บัญชีของฉัน”</b> ด้วย</li>
+          </ol>
+        </section>
+        <section>
+          <h3>2. เพิ่มนายหน้า (2 วิธี)</h3>
+          <p><b>วิธี A — ร้านเชิญเอง:</b></p>
+          <ol>
+            <li>กด <b>เชิญนายหน้า</b> ใส่ชื่อ (รหัสนายหน้าและอัตราคอมเฉพาะคนไม่บังคับ)</li>
+            <li>คัดลอก <b>ลิงก์เชิญ</b> ส่งให้นายหน้า (ใช้ได้ครั้งเดียว) เขาเปิดลิงก์แล้วตั้ง username/รหัสผ่าน หรือผูก LINE/Google ก็ได้</li>
+            <li>ลิงก์หลุดหรือหมดอายุ: เมนู <b>…</b> ที่แถวนายหน้า → ส่งลิงก์เชิญใหม่</li>
+          </ol>
+          <p><b>วิธี B — ลูกค้าสมัครเอง:</b></p>
+          <ol>
+            <li>ลูกค้าล็อกอินด้วย LINE/Google → หน้า <b>บัญชีของฉัน</b> → <b>สมัครเป็นนายหน้า</b></li>
+            <li>ใบสมัครขึ้นในกล่องสีเหลือง <b>“ใบสมัครรอตรวจสอบ”</b> บนสุดของหน้านี้ → กด <b>อนุมัติ</b> หรือ <b>ปฏิเสธ</b> (ใส่เหตุผลได้)</li>
+            <li>อนุมัติแล้ว เขากด <b>เข้าหน้านายหน้า</b> จากหน้าบัญชีได้เลย ไม่ต้องตั้งรหัสผ่านเพิ่ม</li>
+          </ol>
+        </section>
+        <section>
+          <h3>3. นายหน้าทำอะไรได้บ้าง</h3>
+          <ul>
+            <li>เข้าที่ <code>/affiliate/login</code> (username/รหัสผ่าน หรือ LINE/Google)</li>
+            <li>สร้างลิงก์ <b>ร้าน / สินค้า / ตะกร้า</b> พร้อม QR — ลิงก์ตะกร้าใส่สินค้าและจำนวนให้ลูกค้าเลย เหมาะปักตอนไลฟ์</li>
+            <li>ดูยอดขาย ค่าคอมรอจ่าย/จ่ายแล้ว และออเดอร์ของตัวเอง (ไม่เห็นข้อมูลส่วนตัวลูกค้า)</li>
+            <li>กรอก <b>บัญชีรับเงินค่าคอม</b> ไว้ให้ร้านโอน</li>
+          </ul>
+        </section>
+        <section>
+          <h3>4. กติกาค่าคอม</h3>
+          <ul>
+            <li>คิดจาก <b>ยอดสินค้าอย่างเดียว</b> ไม่รวมค่าส่งและค่าธรรมเนียม COD</li>
+            <li>ลูกค้ากดลิงก์แล้วสั่งภายในจำนวนวันที่ตั้งไว้ → เป็นของนายหน้าคนนั้น ถ้ากดหลายลิงก์ <b>คนล่าสุดชนะ</b></li>
+            <li>โอนเงิน: นับคอมเมื่อ <b>ชำระแล้ว</b> · เก็บเงินปลายทาง: นับเมื่อ <b>จัดส่งแล้ว</b> · ยกเลิก/หมดอายุ: ไม่ได้คอม</li>
+            <li>อัตราคอมถูกบันทึกในออเดอร์ตอนสั่ง แก้อัตราภายหลังไม่กระทบออเดอร์เก่า</li>
+          </ul>
+        </section>
+        <section>
+          <h3>5. จ่ายค่าคอม</h3>
+          <ol>
+            <li>กด <b>รายละเอียด</b> ที่แถวนายหน้า → ดูยอดรอจ่ายและบัญชีรับเงิน</li>
+            <li>โอนเงินให้นายหน้านอกระบบ</li>
+            <li>กด <b>จ่ายค่าคอม</b> → ระบบติดป้ายออเดอร์ที่ถึงเกณฑ์ว่า “จ่ายแล้ว” และบันทึกประวัติ</li>
+          </ol>
+        </section>
+        <section>
+          <h3>6. อื่นๆ</h3>
+          <ul>
+            <li><b>ระงับ</b>: ลิงก์เลิกให้ผลและเข้าระบบไม่ได้ (เปิดใหม่ได้) · <b>ลบ</b>: ได้เฉพาะคนที่ยังไม่มีออเดอร์</li>
+            <li>อนุมัติ จ่ายค่าคอม และแก้ไข ทำได้เฉพาะ <b>เจ้าของร้าน</b> พนักงานดูได้อย่างเดียว</li>
+          </ul>
+        </section>
+      </div>
+    </details>
   );
 }

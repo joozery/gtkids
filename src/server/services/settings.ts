@@ -57,7 +57,7 @@ export const defaultSettings: Omit<SettingsDoc, "updatedAt"> = {
     note: "แนะนำให้วัดส่วนสูงของน้องแล้วเลือกไซส์ที่ใกล้เคียง หากอยู่ระหว่างไซส์ แนะนำให้เลือกไซส์ที่ใหญ่ขึ้น",
   },
   storefront: defaultStorefront,
-  affiliate: { enabled: false, mode: "percent", percent: 5, fixed: 0, windowDays: 7 },
+  affiliate: { enabled: false, applyOpen: true, mode: "percent", percent: 5, fixed: 0, windowDays: 7 },
   faq: [
     { q: "สั่งซื้ออย่างไร?", a: "เลือกสินค้า สี และไซส์ที่ต้องการ กดเพิ่มลงตะกร้า แล้วกรอกที่อยู่จัดส่งและเลือกวิธีชำระเงินในหน้าสั่งซื้อ" },
     { q: "ชำระเงินได้ช่องทางไหนบ้าง?", a: "ชำระผ่านพร้อมเพย์ (สแกน QR) หรือโอนเข้าบัญชีธนาคาร แล้วแนบสลิปในหน้าคำสั่งซื้อ" },

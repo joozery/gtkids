@@ -101,4 +101,7 @@ export const publicCustomer = (c: CustomerDoc) => ({
   picture: c.picture ?? null,
   providers: c.identities.map((i) => i.provider),
   profile: c.profile ?? null,
+  application: c.affiliateApplication
+    ? { status: c.affiliateApplication.status, decisionNote: c.affiliateApplication.decisionNote ?? "", submittedAt: c.affiliateApplication.submittedAt }
+    : null,
 });

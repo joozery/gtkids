@@ -132,7 +132,7 @@ export type SettingsDoc = {
   sizeChart: SizeChart;
   faq: FaqItem[];
   storefront: StorefrontSettings;
-  affiliate: { enabled: boolean; mode: "percent" | "fixed"; percent: number; fixed: number; windowDays: number };
+  affiliate: { enabled: boolean; applyOpen: boolean; mode: "percent" | "fixed"; percent: number; fixed: number; windowDays: number };
   apiKey?: { hash: string; preview: string; createdAt: Date };
   updatedAt: Date;
 };
@@ -179,6 +179,18 @@ export type CustomerDoc = {
   identities: OAuthIdentity[];
   identityKeys: string[];
   profile?: { name: string; phone: string; address: ShippingAddress };
+  /** ใบสมัครเป็นนายหน้า (ส่งจากหน้าบัญชีของฉัน — ร้านอนุมัติ/ปฏิเสธในหลังบ้าน) */
+  affiliateApplication?: {
+    status: "pending" | "approved" | "rejected";
+    name: string;
+    phone: string;
+    channel: string;
+    note: string;
+    submittedAt: Date;
+    decidedAt?: Date;
+    decisionNote?: string;
+    affiliateId?: string;
+  };
   createdAt: Date;
   lastLoginAt: Date;
 };

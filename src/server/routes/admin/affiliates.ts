@@ -7,6 +7,7 @@ import { type AdminEnv, requireOwner } from "../../services/auth";
 import {
   approvedUnpaidFilter,
   createInvite,
+  randomCode,
   effectiveRate,
   emptyStats,
   publicAffiliate,
@@ -32,6 +33,87 @@ const codeSchema = z
 async function row(a: Parameters<typeof publicAffiliate>[0], stats: ReturnType<typeof emptyStats>) {
   return { ...publicAffiliate(a), effectiveRate: await effectiveRate(a), invited: a.status === "invited", createdAt: a.createdAt, stats };
 }
+
+/* ---------- ใบสมัครนายหน้า (ลูกค้าสมัครจากหน้า "บัญชีของฉัน") ---------- */
+
+affiliateAdminRoutes.get("/applications", async (c) => {
+  const { customers } = await cols();
+  const list = await customers
+    .find({ affiliateApplication: { $exists: true } })
+    .sort({ "affiliateApplication.submittedAt": -1 })
+    .limit(100)
+    .toArray();
+  return c.json({
+    applications: list.map((u) => ({
+      customerId: u._id,
+      status: u.affiliateApplication!.status,
+      name: u.affiliateApplication!.name,
+      phone: u.affiliateApplication!.phone,
+      channel: u.affiliateApplication!.channel,
+      note: u.affiliateApplication!.note,
+      submittedAt: u.affiliateApplication!.submittedAt,
+      decidedAt: u.affiliateApplication!.decidedAt ?? null,
+      decisionNote: u.affiliateApplication!.decisionNote ?? "",
+      accountName: u.name,
+      email: u.email ?? null,
+      providers: u.identities.map((i) => i.provider),
+    })),
+  });
+});
+
+/** อนุมัติ: สร้างบัญชีนายหน้าที่ผูกกับ LINE/Google ของผู้สมัคร (ล็อกอินได้ทันที ไม่ต้องตั้งรหัสผ่าน) */
+affiliateAdminRoutes.post("/applications/:customerId/approve", requireOwner, async (c) => {
+  const body = parse(z.object({ code: codeSchema.optional(), rate: rateSchema.optional() }), await c.req.json().catch(() => ({})));
+  const { customers, affiliates } = await cols();
+  const u = await customers.findOne({ _id: c.req.param("customerId") });
+  const app = u?.affiliateApplication;
+  if (!u || !app) throw notFound("ใบสมัคร");
+  if (app.status === "approved") throw new ApiError(409, "approved", "อนุมัติไปแล้ว");
+  if (await affiliates.findOne({ identityKeys: { $in: u.identityKeys } }, { projection: { _id: 1 } })) {
+    throw new ApiError(409, "identity_taken", "บัญชี LINE/Google นี้เป็นนายหน้าอยู่แล้ว");
+  }
+  if (body.code && (await affiliates.findOne({ code: body.code }, { projection: { _id: 1 } }))) {
+    throw new ApiError(409, "code_taken", "รหัสนายหน้านี้มีคนใช้แล้ว");
+  }
+  const id = randomUUID();
+  let created = false;
+  for (let i = 0; i < 5 && !created; i++) {
+    try {
+      await affiliates.insertOne({
+        _id: id,
+        name: app.name,
+        code: body.code ?? randomCode(),
+        status: "active",
+        ...(body.rate ? { rate: body.rate } : {}),
+        note: `สมัครเอง · ${app.channel}`.slice(0, 300),
+        identities: u.identities,
+        identityKeys: u.identityKeys,
+        createdAt: new Date(),
+        acceptedAt: new Date(),
+      });
+      created = true;
+    } catch {
+      if (body.code) throw new ApiError(409, "code_taken", "รหัสนายหน้านี้มีคนใช้แล้ว");
+    }
+  }
+  if (!created) throw new ApiError(500, "code_failed", "สร้างรหัสนายหน้าไม่สำเร็จ ลองใหม่อีกครั้ง");
+  await customers.updateOne(
+    { _id: u._id },
+    { $set: { "affiliateApplication.status": "approved", "affiliateApplication.decidedAt": new Date(), "affiliateApplication.affiliateId": id }, $unset: { "affiliateApplication.decisionNote": "" } },
+  );
+  return c.json({ affiliateId: id });
+});
+
+affiliateAdminRoutes.post("/applications/:customerId/reject", requireOwner, async (c) => {
+  const { note } = parse(z.object({ note: z.string().trim().max(300).default("") }), await c.req.json().catch(() => ({})));
+  const { customers } = await cols();
+  const res = await customers.updateOne(
+    { _id: c.req.param("customerId"), "affiliateApplication.status": "pending" },
+    { $set: { "affiliateApplication.status": "rejected", "affiliateApplication.decidedAt": new Date(), "affiliateApplication.decisionNote": note } },
+  );
+  if (!res.matchedCount) throw notFound("ใบสมัครที่รอตรวจสอบ");
+  return c.json({ ok: true });
+});
 
 affiliateAdminRoutes.get("/", async (c) => {
   const { affiliates } = await cols();

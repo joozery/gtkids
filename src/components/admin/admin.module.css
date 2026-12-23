@@ -55,10 +55,13 @@
   gap: 14px;
   height: 100%;
   padding: 14px 14px 14px;
-  overflow-x: hidden;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: rgb(255 255 255 / 0.2) transparent;
+  overflow: hidden;
+}
+/* โลโก้/สวิตช์ร้านอยู่บนสุด และ "ดูหน้าร้าน" อยู่ล่างสุดเสมอ — เฉพาะรายการเมนูตรงกลางที่เลื่อนได้ */
+.sidebarInner > .brand,
+.sidebarInner > .storeToggle,
+.sidebarInner > .sidebarFoot {
+  flex-shrink: 0;
 }
 
 /* แบรนด์ */
@@ -150,7 +153,16 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* ซ่อน scrollbar (ยังเลื่อนด้วยล้อเมาส์/ทัชแพด/นิ้วได้) */
+  scrollbar-width: none;
+}
+.nav::-webkit-scrollbar {
+  display: none;
 }
 .navGroup {
   display: flex;
@@ -172,7 +184,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 38px;
+  height: 36px;
   padding: 0 11px;
   border-radius: var(--radius-2);
   color: rgb(255 255 255 / 0.78);
