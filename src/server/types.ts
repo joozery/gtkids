@@ -77,6 +77,8 @@ export type OrderDoc = {
   items: OrderItem[];
   subtotal: number;
   shippingFee: number;
+  /** ค่าธรรมเนียมเก็บเงินปลายทาง (รวมอยู่ใน total) */
+  codFee?: number;
   total: number;
   customer: { name: string; phone: string; contact: ContactChannel };
   address: ShippingAddress;
@@ -110,6 +112,7 @@ export type SettingsDoc = {
   payment: {
     promptpay: { enabled: boolean; id: string; name: string };
     bank: { enabled: boolean; bankName: string; accountName: string; accountNo: string };
+    cod: { enabled: boolean; feePercent: number; note: string };
   };
   sender: { name: string; phone: string; address: string }; // ผู้ส่งบนใบปะหน้า
   sizeChart: SizeChart;

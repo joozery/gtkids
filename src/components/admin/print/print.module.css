@@ -134,3 +134,10 @@
     width: auto;
   }
 }
+
+.cod {
+  font-size: 1.25em;
+  border: 0.6mm solid #000;
+  padding: 0.5mm 2mm;
+  border-radius: 1mm;
+}

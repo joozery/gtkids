@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "ติดตามพัสดุ" }
 export default function TrackPage() {
   return (
     <>
-      <Container size="3" px="4" py="6">
+      <Container size="4" px="4" py="6">
         <Suspense>
           <TrackForm />
         </Suspense>

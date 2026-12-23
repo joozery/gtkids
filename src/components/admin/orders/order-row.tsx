@@ -1,9 +1,9 @@
 import Image from "next/image";
 import NextLink from "next/link";
 import { Badge } from "@radix-ui/themes";
-import { ChevronRight, Landmark, MessageCircle, Phone, QrCode, Timer, Truck } from "lucide-react";
+import { Banknote, ChevronRight, Landmark, MessageCircle, Phone, QrCode, Timer, Truck } from "lucide-react";
 import { formatPrice } from "@/lib/format";
-import { orderStatusColor, orderStatusLabel } from "@/lib/types";
+import { orderStatusColor, orderStatusText } from "@/lib/types";
 import { contactLabel, minutesLeft, nextAction, timeOf, type OrderRow as Row } from "./order-utils";
 import styles from "./orders.module.css";
 
@@ -50,14 +50,14 @@ export function OrderRow({ o, now }: { o: Row; now: number }) {
       <span className={styles.amount}>
         <b>{formatPrice(o.total)}</b>
         <span className={styles.meta}>
-          {o.paymentMethod === "promptpay" ? <QrCode size={11} aria-hidden /> : <Landmark size={11} aria-hidden />}
-          {o.paymentMethod === "promptpay" ? "พร้อมเพย์" : "โอนธนาคาร"}
+          {o.paymentMethod === "promptpay" ? <QrCode size={11} aria-hidden /> : o.paymentMethod === "cod" ? <Banknote size={11} aria-hidden /> : <Landmark size={11} aria-hidden />}
+          {o.paymentMethod === "promptpay" ? "พร้อมเพย์" : o.paymentMethod === "cod" ? "เก็บเงินปลายทาง" : "โอนธนาคาร"}
         </span>
       </span>
 
       {/* สถานะ + สิ่งที่ต้องทำ */}
       <span className={styles.state}>
-        <Badge color={orderStatusColor[o.status]} variant="soft" radius="full">{orderStatusLabel[o.status]}</Badge>
+        <Badge color={orderStatusColor[o.status]} variant="soft" radius="full">{orderStatusText(o.status, o.paymentMethod)}</Badge>
         {o.status === "pending_payment" && left !== undefined && (
           <span className={styles.timer} data-urgent={left <= 10}>
             <Timer size={12} aria-hidden /> {left > 0 ? `เหลือ ${left} นาที` : "กำลังหมดเวลา"}

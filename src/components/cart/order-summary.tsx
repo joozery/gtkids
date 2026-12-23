@@ -3,7 +3,7 @@ import { formatPrice } from "@/lib/format";
 import type { CartQuote } from "./use-cart-quote";
 
 /** สรุปยอด: รวม / ค่าส่ง / สุทธิ (ตัวเลขจาก server) */
-export function OrderSummary({ quote, children }: { quote?: CartQuote; children?: React.ReactNode }) {
+export function OrderSummary({ quote, codFee = 0, children }: { quote?: CartQuote; codFee?: number; children?: React.ReactNode }) {
   const remaining = quote ? Math.max(0, quote.freeShippingMin - quote.subtotal) : 0;
   return (
     <Card size="2">
@@ -11,6 +11,7 @@ export function OrderSummary({ quote, children }: { quote?: CartQuote; children?
         <Heading as="h2" size="4">สรุปคำสั่งซื้อ</Heading>
         <Row label="ยอดรวมสินค้า" value={quote && formatPrice(quote.subtotal)} />
         <Row label="ค่าจัดส่ง" value={quote && (quote.shippingFee === 0 ? "ฟรี" : formatPrice(quote.shippingFee))} />
+        {codFee > 0 && <Row label="ค่าธรรมเนียมเก็บเงินปลายทาง" value={formatPrice(codFee)} />}
         {quote && quote.freeShippingMin > 0 && (
           <Box>
             <Progress value={Math.min(100, (quote.subtotal / quote.freeShippingMin) * 100)} size="1" />
@@ -23,9 +24,9 @@ export function OrderSummary({ quote, children }: { quote?: CartQuote; children?
         )}
         <Separator size="4" />
         <Flex justify="between" align="baseline">
-          <Text size="3" weight="medium">ยอดสุทธิ</Text>
+          <Text size="3" weight="medium">{codFee > 0 ? "ยอดเก็บปลายทาง" : "ยอดสุทธิ"}</Text>
           <Skeleton loading={!quote}>
-            <Text size="5" weight="bold" className="brand-text">{formatPrice(quote?.total ?? 0)}</Text>
+            <Text size="5" weight="bold" className="brand-text">{formatPrice((quote?.total ?? 0) + codFee)}</Text>
           </Skeleton>
         </Flex>
         {children}

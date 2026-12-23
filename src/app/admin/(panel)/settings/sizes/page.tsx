@@ -1,8 +1,5 @@
-import type { Metadata } from "next";
-import { SizesSettings } from "@/components/admin/settings/sections/sizes-settings";
-
-export const metadata: Metadata = { title: "ตารางไซส์" };
+import { redirect } from "next/navigation";
 
 export default function Page() {
-  return <SizesSettings />;
+  redirect("/admin/sizes");
 }

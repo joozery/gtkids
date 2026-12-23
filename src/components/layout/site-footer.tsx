@@ -1,8 +1,8 @@
 import NextLink from "next/link";
 import Form from "next/form";
 import { Container, Flex, Grid, Text } from "@radix-ui/themes";
-import { Crown, Landmark, QrCode, Search, Star } from "lucide-react";
-import { getCategories, getSocials } from "@/server/queries/catalog";
+import { Banknote, Crown, Landmark, QrCode, Search, Star } from "lucide-react";
+import { getCategories, getSocials, getStoreContent } from "@/server/queries/catalog";
 import { helpLinks, site } from "@/lib/site";
 import { SocialIcon } from "@/components/icons/social-icon";
 import styles from "./footer.module.css";
@@ -14,7 +14,7 @@ const supportLinks = [
 ];
 
 export async function SiteFooter() {
-  const [categories, socials] = await Promise.all([getCategories(), getSocials()]);
+  const [categories, socials, { payment }] = await Promise.all([getCategories(), getSocials(), getStoreContent()]);
   return (
     <footer className={styles.footer}>
       {/* ขอบคลื่นด้านบน ตามแบบ mockup */}
@@ -92,8 +92,9 @@ export async function SiteFooter() {
               </Form>
               <Text size="1" className={styles.muted} mt="1">ช่องทางชำระเงิน</Text>
               <Flex gap="2" wrap="wrap">
-                <span className={styles.chip}><QrCode size={14} aria-hidden /> พร้อมเพย์</span>
-                <span className={styles.chip}><Landmark size={14} aria-hidden /> โอนผ่านธนาคาร</span>
+                {payment.promptpay.enabled && <span className={styles.chip}><QrCode size={14} aria-hidden /> พร้อมเพย์</span>}
+                {payment.bank.enabled && <span className={styles.chip}><Landmark size={14} aria-hidden /> โอนผ่านธนาคาร</span>}
+                {payment.cod.enabled && <span className={styles.chip}><Banknote size={14} aria-hidden /> เก็บเงินปลายทาง</span>}
               </Flex>
             </FooterColumn>
           </Grid>

@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Image from "next/image";
 import NextLink from "next/link";
 import { ArrowRight, Sun } from "lucide-react";
@@ -16,7 +17,7 @@ export async function Hero() {
         {hero.eyebrow && <span><Sun aria-hidden size={24} /> {hero.eyebrow}</span>}
         <h1>
           {lines.map((l, i) => (
-            <span key={i} style={{ display: "contents" }}>{i > 0 && <br />}{l}</span>
+            <Fragment key={i}>{i > 0 && <br />}{l}</Fragment>
           ))}
         </h1>
         {hero.subtitle && <p>{hero.subtitle}</p>}

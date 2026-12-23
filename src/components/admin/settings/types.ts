@@ -11,6 +11,7 @@ export type AdminSettings = {
   payment: {
     promptpay: { enabled: boolean; id: string; name: string };
     bank: { enabled: boolean; bankName: string; accountName: string; accountNo: string };
+    cod: { enabled: boolean; feePercent: number; note: string };
   };
   sender: { name: string; phone: string; address: string };
   sizeChart: SizeChart;

@@ -4,16 +4,18 @@ import Image from "next/image";
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Button, Callout, Card, Flex, Grid, Heading, RadioCards, Select, Text } from "@radix-ui/themes";
-import { AlertCircle, Landmark, QrCode } from "lucide-react";
+import { Badge, Button, Callout, Card, Flex, Grid, Heading, RadioCards, Select, Text } from "@radix-ui/themes";
+import { AlertCircle, Banknote, Landmark, QrCode } from "lucide-react";
 import { api } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
+import { codFeeFor, fmtPercent } from "@/lib/cod";
 import { saveMyOrder, orderUrl } from "@/lib/my-orders";
 import { useLocalStorage } from "@/lib/use-local-storage";
 import type { ContactChannel, PaymentMethod } from "@/lib/types";
 import { useCart, useCartActions } from "@/providers/cart-provider";
 import { useStoreSettings } from "@/providers/store-status";
 import { FormField, FormTextArea } from "@/components/ui/form-field";
+import { ThaiAddressFields } from "./thai-address-fields";
 import { OrderSummary } from "@/components/cart/order-summary";
 import { useCartQuote } from "@/components/cart/use-cart-quote";
 import styles from "./checkout.module.css";
@@ -102,13 +104,24 @@ export function CheckoutForm() {
   const methods = [
     settings?.payment.promptpay.enabled && { value: "promptpay" as const, label: "พร้อมเพย์ (สแกน QR)", icon: QrCode },
     settings?.payment.bank.enabled && { value: "bank" as const, label: "โอนผ่านบัญชีธนาคาร", icon: Landmark },
-  ].filter(Boolean) as { value: PaymentMethod; label: string; icon: typeof QrCode }[];
+    settings?.payment.cod.enabled && {
+      value: "cod" as const,
+      label: "เก็บเงินปลายทาง (COD)",
+      icon: Banknote,
+      badge: settings.payment.cod.feePercent > 0 ? `+${fmtPercent(settings.payment.cod.feePercent)}%` : "ไม่มีค่าธรรมเนียม",
+      hint: settings.payment.cod.note,
+    },
+  ].filter(Boolean) as { value: PaymentMethod; label: string; icon: typeof QrCode; badge?: string; hint?: string }[];
   const paymentMethod = methods.some((m) => m.value === draft.paymentMethod) ? draft.paymentMethod : methods[0]?.value;
   const closed = settings && !settings.storeOpen;
+  const codFee = paymentMethod === "cod" && quote && settings ? codFeeFor(quote.subtotal + quote.shippingFee, settings.payment.cod.feePercent) : 0;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!paymentMethod) return setError("ยังไม่มีช่องทางชำระเงินที่เปิดใช้งาน กรุณาติดต่อร้าน");
+    if (!draft.province || !draft.district || !draft.subdistrict || !/^\d{5}$/.test(draft.postcode)) {
+      return setError("กรุณาเลือกจังหวัด อำเภอ และตำบลจากรายการ");
+    }
     setSubmitting(true);
     setError(undefined);
     try {
@@ -178,12 +191,10 @@ export function CheckoutForm() {
             <Heading as="h2" size="4" mb="4">ที่อยู่จัดส่ง</Heading>
             <Flex direction="column" gap="3">
               <FormTextArea label="บ้านเลขที่ / หมู่บ้าน / ถนน" required rows={2} autoComplete="street-address" {...input("line1")} />
-              <Grid columns={{ initial: "1", sm: "2" }} gap="3">
-                <FormField label="ตำบล / แขวง" required {...input("subdistrict")} />
-                <FormField label="อำเภอ / เขต" required {...input("district")} />
-                <FormField label="จังหวัด" required autoComplete="address-level1" {...input("province")} />
-                <FormField label="รหัสไปรษณีย์" required inputMode="numeric" maxLength={5} autoComplete="postal-code" {...input("postcode")} />
-              </Grid>
+              <ThaiAddressFields
+                value={{ province: draft.province, district: draft.district, subdistrict: draft.subdistrict, postcode: draft.postcode }}
+                onChange={(a) => setDraft((d) => ({ ...d, ...a }))}
+              />
               <FormTextArea label="หมายเหตุถึงร้าน (ถ้ามี)" rows={2} {...input("note")} />
             </Flex>
           </Card>
@@ -194,17 +205,26 @@ export function CheckoutForm() {
               <Text size="2" color="gray">{settings ? "ยังไม่มีช่องทางชำระเงินที่เปิดใช้งาน กรุณาติดต่อร้าน" : "กำลังโหลด…"}</Text>
             ) : (
               <RadioCards.Root value={paymentMethod} onValueChange={(v) => set("paymentMethod")(v as PaymentMethod)} columns={{ initial: "1", sm: "2" }}>
-                {methods.map(({ value, label, icon: Icon }) => (
+                {methods.map(({ value, label, icon: Icon, badge, hint }) => (
                   <RadioCards.Item key={value} value={value}>
-                    <Flex align="center" gap="2">
-                      <Icon size={18} className="brand-icon" />
-                      <Text size="2">{label}</Text>
+                    <Flex direction="column" gap="1" width="100%">
+                      <Flex align="center" gap="2">
+                        <Icon size={18} className="brand-icon" />
+                        <Text size="2">{label}</Text>
+                        {badge && <Badge color="amber" variant="soft" size="1" ml="auto">{badge}</Badge>}
+                      </Flex>
+                      {hint && <Text size="1" color="gray">{hint}</Text>}
                     </Flex>
                   </RadioCards.Item>
                 ))}
               </RadioCards.Root>
             )}
-            {settings && (
+            {settings && paymentMethod === "cod" && (
+              <Text as="p" size="1" color="gray" mt="3">
+                ออเดอร์จะยืนยันทันที ไม่ต้องโอนล่วงหน้า — เตรียมเงินสดให้พอดียอดเก็บปลายทางเมื่อรับสินค้า
+              </Text>
+            )}
+            {settings && paymentMethod !== "cod" && (
               <Text as="p" size="1" color="gray" mt="3">
                 หลังกดยืนยัน ระบบจะจองสินค้าไว้ให้ {settings.paymentTimeoutMin} นาที กรุณาชำระเงินและแนบสลิปภายในเวลา
               </Text>
@@ -235,7 +255,7 @@ export function CheckoutForm() {
               </Button>
             </Flex>
           </Card>
-          <OrderSummary quote={quote}>
+          <OrderSummary quote={quote} codFee={codFee}>
             {error && (
               <Callout.Root color="red" size="1">
                 <Callout.Icon><AlertCircle size={16} /></Callout.Icon>
@@ -243,7 +263,7 @@ export function CheckoutForm() {
               </Callout.Root>
             )}
             <Button type="submit" size="3" loading={submitting} disabled={issues.length > 0 || !quote || closed || methods.length === 0}>
-              {closed ? "ร้านปิดชั่วคราว" : "ยืนยันการสั่งซื้อ"}
+              {closed ? "ร้านปิดชั่วคราว" : paymentMethod === "cod" ? "ยืนยันสั่งซื้อ (เก็บเงินปลายทาง)" : "ยืนยันการสั่งซื้อ"}
             </Button>
           </OrderSummary>
         </Flex>

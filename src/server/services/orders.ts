@@ -6,6 +6,7 @@ import type { OrderDoc } from "../types";
 import type { ContactChannel, OrderItem, OrderStatus, PaymentMethod, ShippingAddress } from "@/lib/types";
 import { orderStatusLabel } from "@/lib/types";
 import { formatPrice } from "@/lib/format";
+import { codFeeFor, fmtPercent } from "@/lib/cod";
 import { getSettings, shippingFeeFor, storeStatus } from "./settings";
 import { releaseStock, reserveStock } from "./stock";
 import { notifyLine } from "./line";
@@ -68,6 +69,8 @@ export async function createOrder(input: CreateOrderInput) {
 
   const subtotal = items.reduce((n, i) => n + i.price * i.qty, 0);
   const shippingFee = shippingFeeFor(subtotal, settings);
+  const isCod = input.paymentMethod === "cod";
+  const codFee = isCod ? codFeeFor(subtotal + shippingFee, settings.payment.cod.feePercent) : 0;
   const orderNo = await nextOrderNo();
 
   await reserveStock(items, { reason: "order", ref: orderNo });
@@ -79,14 +82,20 @@ export async function createOrder(input: CreateOrderInput) {
     items,
     subtotal,
     shippingFee,
-    total: subtotal + shippingFee,
+    ...(isCod ? { codFee } : {}),
+    total: subtotal + shippingFee + codFee,
     customer: input.customer,
     address: input.address,
     note: input.note,
     payment: { method: input.paymentMethod },
-    status: "pending_payment",
-    expiresAt: new Date(now.getTime() + settings.paymentTimeoutMin * 60_000),
-    history: [{ status: "pending_payment", at: now }],
+    // เก็บเงินปลายทาง: ไม่ต้องรอชำระ/แนบสลิป — ยืนยันออเดอร์ทันที ร้านแพ็คส่งได้เลย
+    status: isCod ? "paid" : "pending_payment",
+    ...(isCod ? {} : { expiresAt: new Date(now.getTime() + settings.paymentTimeoutMin * 60_000) }),
+    history: [
+      isCod
+        ? { status: "paid" as const, at: now, note: `เก็บเงินปลายทาง (ค่าธรรมเนียม ${fmtPercent(settings.payment.cod.feePercent)}% = ${formatPrice(codFee)})` }
+        : { status: "pending_payment" as const, at: now },
+    ],
     createdAt: now,
     updatedAt: now,
   };
@@ -102,8 +111,10 @@ export async function createOrder(input: CreateOrderInput) {
       `🛒 คำสั่งซื้อใหม่ ${orderNo}`,
       `ลูกค้า: ${order.customer.name} (${order.customer.phone})`,
       ...items.map((i) => `• ${i.name} ${i.color}${i.pattern ? `/${i.pattern}` : ""} ไซส์ ${i.size} x${i.qty}`),
-      `ยอดสุทธิ ${formatPrice(order.total)} (${input.paymentMethod === "promptpay" ? "พร้อมเพย์" : "โอนธนาคาร"})`,
-      `สถานะ: รอชำระเงิน`,
+      isCod
+        ? `ยอดเก็บปลายทาง ${formatPrice(order.total)} (รวมค่าธรรมเนียม COD ${formatPrice(codFee)})`
+        : `ยอดสุทธิ ${formatPrice(order.total)} (${input.paymentMethod === "promptpay" ? "พร้อมเพย์" : "โอนธนาคาร"})`,
+      isCod ? `สถานะ: 📦 เก็บเงินปลายทาง — พร้อมแพ็คส่ง` : `สถานะ: รอชำระเงิน`,
     ].join("\n"),
   );
 
@@ -258,6 +269,7 @@ export function toCustomerOrder(doc: OrderDoc) {
     items: doc.items,
     subtotal: doc.subtotal,
     shippingFee: doc.shippingFee,
+    codFee: doc.codFee ?? 0,
     total: doc.total,
     customer: doc.customer,
     address: doc.address,

@@ -10,7 +10,7 @@ import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { swrFetcher } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
 import { saveMyOrder } from "@/lib/my-orders";
-import { orderStatusLabel, type OrderStatus } from "@/lib/types";
+import { orderStatusText, type OrderStatus } from "@/lib/types";
 import type { CustomerOrder } from "@/server/services/orders";
 import { TrackStepper } from "./track-stepper";
 import { TrackingInfo } from "./tracking-info";
@@ -59,8 +59,13 @@ export function OrderView({ orderNo }: { orderNo: string }) {
   const { order, payment } = data;
   const fmt = (iso: string) => new Date(iso).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" });
 
-  const isNew = order.status === "pending_payment" && order.history.length === 1;
-  const headline = isNew ? "สั่งซื้อสำเร็จ! บันทึกลิงก์หน้านี้ไว้เพื่อติดตามคำสั่งซื้อ" : HEADLINE[order.status];
+  const cod = order.paymentMethod === "cod";
+  const isNew = order.history.length === 1 && (order.status === "pending_payment" || (cod && order.status === "paid"));
+  const headline = isNew
+    ? "สั่งซื้อสำเร็จ! บันทึกลิงก์หน้านี้ไว้เพื่อติดตามคำสั่งซื้อ"
+    : cod && order.status === "paid"
+      ? "ร้านยืนยันออเดอร์แล้ว กำลังเตรียมสินค้า — เตรียมเงินสดไว้จ่ายตอนรับของ"
+      : HEADLINE[order.status];
   const note = order.history.at(-1)?.note;
 
   return (
@@ -72,7 +77,7 @@ export function OrderView({ orderNo }: { orderNo: string }) {
             <h1 className={styles.orderNo}>{order.orderNo}</h1>
             <div className={styles.when}>สั่งเมื่อ {fmt(order.createdAt)}</div>
           </div>
-          <span className={styles.pill} data-tone={TONE[order.status]}>{orderStatusLabel[order.status]}</span>
+          <span className={styles.pill} data-tone={TONE[order.status]}>{orderStatusText(order.status, order.paymentMethod)}</span>
         </div>
         {headline && (
           <p className={styles.notice}>
@@ -90,12 +95,22 @@ export function OrderView({ orderNo }: { orderNo: string }) {
             </div>
           )}
 
+          {cod && ["paid", "packing", "shipped"].includes(order.status) && (
+            <section className={styles.card}>
+              <h2>ชำระเงินปลายทาง</h2>
+              <p style={{ margin: "8px 0 0", lineHeight: 1.6 }}>
+                ชำระเงินสด <b>{formatPrice(order.total)}</b> กับพนักงานขนส่งเมื่อได้รับสินค้า
+                {order.codFee > 0 && <> (รวมค่าธรรมเนียมเก็บเงินปลายทาง {formatPrice(order.codFee)})</>}
+              </p>
+            </section>
+          )}
+
           {order.shipping && <TrackingInfo shipping={order.shipping} />}
 
           <section className={styles.card}>
             <h2>สถานะคำสั่งซื้อ</h2>
             <div className={styles.stepWrap}>
-              <TrackStepper status={order.status} history={order.history} />
+              <TrackStepper status={order.status} history={order.history} cod={cod} />
             </div>
             {note && order.status === "pending_payment" && order.history.length > 1 && (
               <p className={styles.remark}>หมายเหตุจากร้าน: {note}</p>
@@ -124,7 +139,8 @@ export function OrderView({ orderNo }: { orderNo: string }) {
             <div className={styles.sum}>
               <div><span>ยอดรวมสินค้า</span><span>{formatPrice(order.subtotal)}</span></div>
               <div><span>ค่าจัดส่ง</span><span>{order.shippingFee ? formatPrice(order.shippingFee) : "ฟรี"}</span></div>
-              <div className={styles.total}><span>ยอดสุทธิ</span><b>{formatPrice(order.total)}</b></div>
+              {order.codFee > 0 && <div><span>ค่าธรรมเนียมเก็บเงินปลายทาง</span><span>{formatPrice(order.codFee)}</span></div>}
+              <div className={styles.total}><span>{order.paymentMethod === "cod" ? "ยอดเก็บปลายทาง" : "ยอดสุทธิ"}</span><b>{formatPrice(order.total)}</b></div>
             </div>
           </section>
 

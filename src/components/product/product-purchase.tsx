@@ -27,6 +27,8 @@ export function ProductPurchase({ product }: { product: ProductDetail }) {
   const stock = data?.stock;
 
   const { variants } = product;
+  // ไซส์ที่เลือก → ส่วนสูง/อายุโดยประมาณจากตารางไซส์ (แก้ได้ที่หลังบ้าน) — ไซส์จะตั้งเป็น S/M/L หรือตัวเลขก็ได้
+  const chart = settings?.sizeChart;
   const colors = uniq(variants.map((v) => v.color));
   const [color, setColor] = useState(colors[0]);
   const patterns = uniq(variants.filter((v) => v.color === color).map((v) => v.pattern));
@@ -35,6 +37,16 @@ export function ProductPurchase({ product }: { product: ProductDetail }) {
   const sizes = uniq(variants.filter((v) => v.color === color && v.pattern === activePattern).map((v) => v.size));
   const [size, setSize] = useState(sizes[0]);
   const activeSize = sizes.includes(size) ? size : sizes[0];
+  const sizeHint = (() => {
+    if (!chart || !activeSize) return undefined;
+    const row = chart.rows.find((r) => r[0]?.trim().toLowerCase() === activeSize.trim().toLowerCase());
+    if (!row) return undefined;
+    const parts = chart.columns
+      .map((c, i) => ({ c, v: row[i] }))
+      .filter(({ c, v }) => v && (c.includes("ส่วนสูง") || c.includes("อายุ")))
+      .map(({ c, v }) => (c.includes("ส่วนสูง") ? `ส่วนสูง ${v} ซม.` : `อายุ ${v}`));
+    return parts.length ? `ไซส์ ${activeSize} · ${parts.join(" · ")} (โดยประมาณ)` : undefined;
+  })();
 
   const variant = variants.find((v) => v.color === color && v.pattern === activePattern && v.size === activeSize);
   const left = variant && stock ? (stock[variant.sku] ?? 0) : undefined;
@@ -90,7 +102,7 @@ export function ProductPurchase({ product }: { product: ProductDetail }) {
         />
       )}
       <OptionPicker
-        label="ไซส์ (ส่วนสูง ซม.)"
+        label="ไซส์"
         value={activeSize}
         options={sizes.map((s) => ({
           value: s,
@@ -102,6 +114,8 @@ export function ProductPurchase({ product }: { product: ProductDetail }) {
           setAdded(false);
         }}
       />
+
+      {sizeHint && <Text size="1" color="gray" style={{ marginTop: -8 }}>{sizeHint}</Text>}
 
       <Flex align="center" gap="3" wrap="wrap">
         {variant && variant.price !== product.price && (

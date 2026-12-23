@@ -17,7 +17,10 @@ import {
   MessageCircle,
   Package,
   PanelLeftClose,
+  HelpCircle,
+  LayoutTemplate,
   PanelLeftOpen,
+  Ruler,
   ReceiptText,
   ScanLine,
   Settings,
@@ -56,6 +59,14 @@ const groups: { title: string; items: NavItem[] }[] = [
       { href: "/admin/categories", label: "หมวดหมู่", icon: Tags },
       { href: "/admin/stock", label: "สต็อก", icon: Boxes, badge: "low" },
       { href: "/admin/scan", label: "สแกน QR / SKU", icon: ScanLine },
+    ],
+  },
+  {
+    title: "หน้าร้าน",
+    items: [
+      { href: "/admin/storefront", label: "ปรับแต่งหน้าร้าน", icon: LayoutTemplate },
+      { href: "/admin/sizes", label: "ตารางไซส์", icon: Ruler },
+      { href: "/admin/faq", label: "คำถามที่พบบ่อย", icon: HelpCircle },
     ],
   },
   {

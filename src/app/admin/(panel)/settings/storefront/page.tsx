@@ -1,8 +1,5 @@
-import type { Metadata } from "next";
-import { StorefrontSettings } from "@/components/admin/settings/sections/storefront-settings";
-
-export const metadata: Metadata = { title: "ปรับแต่งหน้าร้าน" };
+import { redirect } from "next/navigation";
 
 export default function Page() {
-  return <StorefrontSettings />;
+  redirect("/admin/storefront");
 }

@@ -14,6 +14,8 @@ type PrintData = {
     orderNo: string;
     items: OrderItem[];
     total: number;
+    codFee?: number;
+    payment: { method: string };
     customer: { name: string; phone: string };
     address: { line1: string; subdistrict: string; district: string; province: string; postcode: string };
     note?: string;
@@ -91,7 +93,11 @@ export function OrderLabel() {
           </table>
           <div className={styles.itemsFoot}>
             <span>{o.items.reduce((n, i) => n + i.qty, 0)} ชิ้น</span>
-            <span>ชำระแล้ว {formatPrice(o.total)}</span>
+            {o.payment.method === "cod" ? (
+              <b className={styles.cod}>เก็บเงินปลายทาง {formatPrice(o.total)}</b>
+            ) : (
+              <span>ชำระแล้ว {formatPrice(o.total)}</span>
+            )}
           </div>
           {o.note && <div className={styles.small}>หมายเหตุ: {o.note}</div>}
         </section>

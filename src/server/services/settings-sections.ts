@@ -47,6 +47,11 @@ export const sectionSchemas = {
           accountName: z.string().trim().max(100),
           accountNo: z.string().trim().max(30),
         }),
+        cod: z.object({
+          enabled: z.boolean(),
+          feePercent: z.number().min(0, "ค่าธรรมเนียมต้องไม่ติดลบ").max(50, "ค่าธรรมเนียมสูงสุด 50%"),
+          note: z.string().trim().max(200),
+        }),
       })
       .refine((p) => !p.promptpay.enabled || p.promptpay.id.replace(/\D/g, "").length >= 10, "กรอกเบอร์หรือเลขบัตรพร้อมเพย์ให้ครบ")
       .refine((p) => !p.bank.enabled || p.bank.accountNo.trim().length > 0, "กรอกเลขบัญชีธนาคาร"),

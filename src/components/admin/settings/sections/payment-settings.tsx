@@ -1,10 +1,11 @@
 "use client";
 
-import { Flex, Select, Switch, Text } from "@radix-ui/themes";
-import { Landmark, QrCode } from "lucide-react";
+import { Flex, Select, Switch, Text, TextField } from "@radix-ui/themes";
+import { Banknote, Landmark, QrCode } from "lucide-react";
 import { FormField } from "@/components/ui/form-field";
 import { BankLogo } from "@/components/common/bank-logo";
 import { BANKS, findBank } from "@/lib/banks";
+import { codFeeFor, fmtPercent } from "@/lib/cod";
 import { useSettingsSection } from "../use-settings-section";
 import { Hint, SectionPage, SettingsCard } from "../settings-ui";
 import styles from "../settings.module.css";
@@ -17,6 +18,7 @@ export function PaymentSettings() {
       {({ payment: p }) => {
         const setPp = (patch: Partial<typeof p.promptpay>) => form.update({ payment: { ...p, promptpay: { ...p.promptpay, ...patch } } });
         const setBank = (patch: Partial<typeof p.bank>) => form.update({ payment: { ...p, bank: { ...p.bank, ...patch } } });
+        const setCod = (patch: Partial<typeof p.cod>) => form.update({ payment: { ...p, cod: { ...p.cod, ...patch } } });
         return (
           <>
             <SettingsCard
@@ -72,7 +74,42 @@ export function PaymentSettings() {
               )}
             </SettingsCard>
 
-            {!p.promptpay.enabled && !p.bank.enabled && (
+            <SettingsCard
+              icon={Banknote}
+              title="เก็บเงินปลายทาง (COD)"
+              description="ลูกค้าจ่ายเงินสดกับพนักงานขนส่งตอนรับของ — ออเดอร์ยืนยันทันที ไม่ต้องแนบสลิป"
+              action={<Switch checked={p.cod.enabled} onCheckedChange={(enabled) => setCod({ enabled })} aria-label="เปิดเก็บเงินปลายทาง" />}
+            >
+              {p.cod.enabled ? (
+                <>
+                  <div className={styles.grid2}>
+                    <label>
+                      <Text as="div" size="2" mb="1" weight="medium">ค่าธรรมเนียม COD (%)</Text>
+                      <TextField.Root
+                        type="number"
+                        inputMode="decimal"
+                        min={0}
+                        max={50}
+                        step="0.5"
+                        value={String(p.cod.feePercent)}
+                        onChange={(e) => setCod({ feePercent: e.target.value === "" ? 0 : Math.max(0, Number(e.target.value)) })}
+                      >
+                        <TextField.Slot side="right">%</TextField.Slot>
+                      </TextField.Root>
+                    </label>
+                    <FormField label="ข้อความอธิบายที่ลูกค้าเห็น" placeholder="เช่น ชำระเงินสดกับพนักงานขนส่ง" maxLength={200} value={p.cod.note} onChange={(e) => setCod({ note: e.target.value })} />
+                  </div>
+                  <Hint>
+                    คิดจาก (ค่าสินค้า + ค่าส่ง) ปัดขึ้นเป็นบาทเต็ม ลูกค้าจะเห็น “COD +{fmtPercent(p.cod.feePercent)}%” ตอนเลือกวิธีชำระเงิน
+                    · ตัวอย่าง: ออเดอร์ 500 + ส่ง 50 → ค่าธรรมเนียม ฿{codFeeFor(550, p.cod.feePercent)} → เก็บปลายทาง ฿{550 + codFeeFor(550, p.cod.feePercent)}
+                  </Hint>
+                </>
+              ) : (
+                <Text size="2" color="gray">ปิดอยู่ — ลูกค้าไม่เห็นตัวเลือกเก็บเงินปลายทาง</Text>
+              )}
+            </SettingsCard>
+
+            {!p.promptpay.enabled && !p.bank.enabled && !p.cod.enabled && (
               <Hint>⚠️ ปิดทุกช่องทาง — ลูกค้าจะสั่งซื้อไม่ได้</Hint>
             )}
           </>

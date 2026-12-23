@@ -1,8 +1,5 @@
-import type { Metadata } from "next";
-import { FaqSettings } from "@/components/admin/settings/sections/faq-settings";
-
-export const metadata: Metadata = { title: "คำถามที่พบบ่อย" };
+import { redirect } from "next/navigation";
 
 export default function Page() {
-  return <FaqSettings />;
+  redirect("/admin/faq");
 }

@@ -17,7 +17,7 @@ const fmt = (iso: string) =>
 type History = { status: OrderStatus; at: string; note?: string }[];
 
 /** ไทม์ไลน์สถานะ: แนวนอนบนจอกว้าง, แนวตั้งบนมือถือ */
-export function TrackStepper({ status, history }: { status: OrderStatus; history: History }) {
+export function TrackStepper({ status, history, cod = false }: { status: OrderStatus; history: History; cod?: boolean }) {
   if (status === "cancelled" || status === "expired") {
     const last = history.at(-1);
     return (
@@ -28,10 +28,12 @@ export function TrackStepper({ status, history }: { status: OrderStatus; history
       </div>
     );
   }
-  const current = FLOW.findIndex((s) => s.status === status);
+  // เก็บเงินปลายทางไม่มีขั้นรอชำระ/ตรวจสลิป
+  const flow = cod ? FLOW.slice(2).map((s) => (s.status === "paid" ? { ...s, short: "ยืนยันแล้ว" } : s)) : FLOW;
+  const current = flow.findIndex((s) => s.status === status);
   return (
     <ol className={styles.stepper}>
-      {FLOW.map((s, i) => {
+      {flow.map((s, i) => {
         const at = [...history].reverse().find((h) => h.status === s.status)?.at;
         const state = i < current ? "done" : i === current ? "current" : "todo";
         return (

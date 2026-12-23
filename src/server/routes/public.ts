@@ -77,7 +77,7 @@ const orderSchema = z.object({
     province: z.string().trim().min(1, "กรุณากรอกจังหวัด").max(100),
     postcode: z.string().trim().regex(/^\d{5}$/, "รหัสไปรษณีย์ไม่ถูกต้อง"),
   }),
-  paymentMethod: z.enum(["promptpay", "bank"]),
+  paymentMethod: z.enum(["promptpay", "bank", "cod"]),
   note: z.string().trim().max(500).optional(),
 });
 

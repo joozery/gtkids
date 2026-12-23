@@ -33,7 +33,7 @@ export type ProductDetail = ProductSummary & {
   variants: VariantInfo[];
 };
 
-export type PaymentMethod = "promptpay" | "bank";
+export type PaymentMethod = "promptpay" | "bank" | "cod";
 
 export type OrderStatus =
   | "pending_payment" // รอชำระเงิน (สต็อกถูกจองแล้ว)
@@ -55,6 +55,11 @@ export const orderStatusLabel: Record<OrderStatus, string> = {
   cancelled: "ยกเลิก",
   expired: "หมดเวลาชำระเงิน",
 };
+
+/** ข้อความสถานะ — ออเดอร์เก็บเงินปลายทางที่ "paid" คือยืนยันแล้ว ยังไม่ได้รับเงิน */
+export function orderStatusText(status: OrderStatus, method?: PaymentMethod) {
+  return method === "cod" && status === "paid" ? "ยืนยันออเดอร์ (เก็บปลายทาง)" : orderStatusLabel[status];
+}
 
 export const orderStatusColor: Record<OrderStatus, "amber" | "blue" | "green" | "gray" | "red" | "indigo"> = {
   pending_payment: "amber",
@@ -114,6 +119,7 @@ export type PublicSettings = {
   payment: {
     promptpay: { enabled: boolean };
     bank: { enabled: boolean; bankName: string; accountName: string; accountNo: string };
+    cod: { enabled: boolean; feePercent: number; note: string };
   };
   sizeChart: SizeChart;
   faq: FaqItem[];

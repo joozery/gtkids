@@ -22,7 +22,7 @@ import {
 import { AlertCircle, Printer } from "lucide-react";
 import { api } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
-import { orderStatusColor, orderStatusLabel, type OrderItem, type OrderStatus } from "@/lib/types";
+import { orderStatusColor, orderStatusLabel, orderStatusText, type OrderItem, type OrderStatus } from "@/lib/types";
 import { CARRIERS } from "@/components/order/tracking-info";
 import { useAdmin } from "../use-admin";
 import { AdminPageHeader } from "../page-header";
@@ -45,11 +45,12 @@ type AdminOrder = {
   items: OrderItem[];
   subtotal: number;
   shippingFee: number;
+  codFee?: number;
   total: number;
   customer: { name: string; phone: string; contact: { type: string; value: string } };
   address: { line1: string; subdistrict: string; district: string; province: string; postcode: string };
   note?: string;
-  payment: { method: "promptpay" | "bank"; slipKey?: string; slipUploadedAt?: string; confirmedAt?: string; confirmedBy?: string; slipCheck?: SlipCheck };
+  payment: { method: "promptpay" | "bank" | "cod"; slipKey?: string; slipUploadedAt?: string; confirmedAt?: string; confirmedBy?: string; slipCheck?: SlipCheck };
   expiresAt?: string;
   shipping?: { carrier: string; trackingNo: string; shippedAt: string };
   history: { status: OrderStatus; at: string; by?: string; note?: string }[];
@@ -93,7 +94,7 @@ export function OrderDetail() {
         subtitle={`สั่งเมื่อ ${fmt(o.createdAt)}`}
         actions={
           <>
-            <Badge size="3" color={orderStatusColor[o.status]}>{orderStatusLabel[o.status]}</Badge>
+            <Badge size="3" color={orderStatusColor[o.status]}>{orderStatusText(o.status, o.payment.method)}</Badge>
             <Button variant="soft" asChild>
               <a href={`/admin/print/orders/${o.orderNo}`} target="_blank" rel="noopener noreferrer">
                 <Printer size={16} /> พิมพ์ใบปะหน้า
@@ -114,11 +115,19 @@ export function OrderDetail() {
         <Flex direction="column" gap="4">
           {/* การชำระเงิน */}
           <Card size="2">
-            <Heading as="h2" size="3" mb="3">การชำระเงิน — {o.payment.method === "promptpay" ? "พร้อมเพย์" : "โอนธนาคาร"}</Heading>
+            <Heading as="h2" size="3" mb="3">การชำระเงิน — {o.payment.method === "promptpay" ? "พร้อมเพย์" : o.payment.method === "cod" ? "เก็บเงินปลายทาง (COD)" : "โอนธนาคาร"}</Heading>
             {o.status === "pending_payment" && o.expiresAt && (
               <Text as="p" size="2" color="amber" mb="2">รอลูกค้าชำระเงิน (หมดเวลา {fmt(o.expiresAt)} — ระบบจะคืนสต็อกอัตโนมัติ)</Text>
             )}
-            {slipUrl ? (
+            {o.payment.method === "cod" ? (
+              <Flex direction="column" gap="1">
+                <Text size="2">
+                  ยอดที่ต้องเก็บจากลูกค้าตอนส่งของ <b>{formatPrice(o.total)}</b>
+                  {!!o.codFee && <> (รวมค่าธรรมเนียม COD {formatPrice(o.codFee)})</>}
+                </Text>
+                <Text size="1" color="gray">ไม่ต้องรอสลิป — แพ็คและส่งได้เลย ใบปะหน้าจะพิมพ์ยอดเก็บปลายทางให้ขนส่ง</Text>
+              </Flex>
+            ) : slipUrl ? (
               <Flex direction={{ initial: "column", sm: "row" }} gap="3">
                 <a href={slipUrl} target="_blank" rel="noopener noreferrer">
                   {/* eslint-disable-next-line @next/next/no-img-element -- signed URL, short-lived */}
@@ -149,7 +158,7 @@ export function OrderDetail() {
             {o.payment.confirmedAt && (
               <Text as="p" size="2" color="green" mt="2">ยืนยันแล้วเมื่อ {fmt(o.payment.confirmedAt)} โดย {o.payment.confirmedBy}</Text>
             )}
-            {o.status === "pending_payment" && (
+            {o.status === "pending_payment" && o.payment.method !== "cod" && (
               <Box mt="3">
                 <Button variant="soft" size="1" loading={busy === "confirm-payment"} onClick={() => act("confirm-payment")}>
                   ยืนยันว่าได้รับเงินแล้ว (ไม่มีสลิป)
@@ -240,7 +249,8 @@ export function OrderDetail() {
               <Separator size="4" />
               <Flex justify="between"><Text size="2" color="gray">สินค้า</Text><Text size="2">{formatPrice(o.subtotal)}</Text></Flex>
               <Flex justify="between"><Text size="2" color="gray">ค่าส่ง</Text><Text size="2">{formatPrice(o.shippingFee)}</Text></Flex>
-              <Flex justify="between"><Text weight="bold">สุทธิ</Text><Text weight="bold" className="brand-text">{formatPrice(o.total)}</Text></Flex>
+              {!!o.codFee && <Flex justify="between"><Text size="2" color="gray">ค่าธรรมเนียม COD</Text><Text size="2">{formatPrice(o.codFee)}</Text></Flex>}
+              <Flex justify="between"><Text weight="bold">{o.payment.method === "cod" ? "เก็บปลายทาง" : "สุทธิ"}</Text><Text weight="bold" className="brand-text">{formatPrice(o.total)}</Text></Flex>
             </Flex>
           </Card>
           <Card size="2">

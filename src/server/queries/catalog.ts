@@ -46,12 +46,12 @@ export async function getProduct(slug: string): Promise<ProductDetail | null> {
 }
 
 /** การตั้งค่าที่ไม่ขึ้นกับเวลา (ไซส์ FAQ ค่าส่ง) — สถานะเปิด/ปิดร้านต้องถาม /api/store สด */
-export async function getStoreContent(): Promise<Pick<PublicSettings, "sizeChart" | "faq" | "shippingFee" | "freeShippingMin" | "storefront">> {
+export async function getStoreContent(): Promise<Pick<PublicSettings, "sizeChart" | "faq" | "shippingFee" | "freeShippingMin" | "storefront" | "payment">> {
   "use cache";
   cacheTag(SETTINGS_TAG);
   cacheLife("hours");
   const s = isDbConfigured() ? toPublicSettings(await getSettings(true)) : toPublicSettings({ ...defaultSettings, updatedAt: new Date(0) });
-  return { sizeChart: s.sizeChart, faq: s.faq, shippingFee: s.shippingFee, freeShippingMin: s.freeShippingMin, storefront: s.storefront };
+  return { sizeChart: s.sizeChart, faq: s.faq, shippingFee: s.shippingFee, freeShippingMin: s.freeShippingMin, storefront: s.storefront, payment: s.payment };
 }
 
 /** ช่องทางโซเชียลของร้าน (ค่าจากหลังบ้าน ทับค่าเริ่มต้นใน site.ts) */

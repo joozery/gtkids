@@ -9,7 +9,7 @@ export type OrderRow = {
   items: { name: string; image: string; size: string; color: string; qty: number }[];
   total: number;
   status: OrderStatus;
-  paymentMethod: "promptpay" | "bank";
+  paymentMethod: "promptpay" | "bank" | "cod";
   hasSlip: boolean;
   expiresAt?: string;
   carrier?: string;

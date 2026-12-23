@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: { default: "ตั้งค่า", t
 export default function SettingsLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <AdminPageHeader title="ตั้งค่า" subtitle="จัดการร้าน หน้าร้าน และการเชื่อมต่อ" />
+      <AdminPageHeader title="ตั้งค่า" subtitle="จัดการร้านและการเชื่อมต่อ" />
       <div className={styles.layout}>
         <SettingsNav />
         <div>{children}</div>
