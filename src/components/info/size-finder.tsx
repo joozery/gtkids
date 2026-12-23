@@ -2,14 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Ruler } from "lucide-react";
+import { matchSizeRow } from "@/lib/size-match";
 import type { SizeChart } from "@/lib/types";
 import styles from "./size-guide.module.css";
-
-/** แยกช่วงตัวเลข เช่น "80–90" / "80-90" → [80, 90] */
-function parseRange(v: string): [number, number] | null {
-  const m = v.match(/(\d+(?:\.\d+)?)\s*[–\-~ถึง]+\s*(\d+(?:\.\d+)?)/);
-  return m ? [Number(m[1]), Number(m[2])] : null;
-}
 
 /** การ์ดไซส์ + ช่องกรอกส่วนสูงเพื่อไฮไลต์ไซส์ที่แนะนำ */
 export function SizeFinder({ chart }: { chart: SizeChart }) {
@@ -17,20 +12,7 @@ export function SizeFinder({ chart }: { chart: SizeChart }) {
   const heightCol = chart.columns.findIndex((c) => c.includes("ส่วนสูง"));
   const h = Number(height);
 
-  // ไซส์ที่ส่วนสูงอยู่ในช่วง — ถ้าอยู่ตรงรอยต่อพอดีเลือกไซส์ใหญ่กว่า
-  let match = -1;
-  if (heightCol >= 0 && h > 0) {
-    chart.rows.forEach((r, i) => {
-      const range = parseRange(r[heightCol] ?? "");
-      if (range && h >= range[0] && h <= range[1]) match = i;
-    });
-    if (match === -1) {
-      const last = parseRange(chart.rows.at(-1)?.[heightCol] ?? "");
-      const first = parseRange(chart.rows[0]?.[heightCol] ?? "");
-      if (last && h > last[1]) match = chart.rows.length - 1;
-      else if (first && h < first[0]) match = 0;
-    }
-  }
+  const match = matchSizeRow(chart, h);
 
   // มือถือ: เลื่อนแถบการ์ดไปที่ไซส์ที่แนะนำ (เลื่อนแนวนอนเท่านั้น ไม่ขยับทั้งหน้า)
   const listRef = useRef<HTMLUListElement>(null);

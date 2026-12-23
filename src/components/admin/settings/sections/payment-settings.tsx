@@ -1,8 +1,10 @@
 "use client";
 
-import { Switch } from "@radix-ui/themes";
+import { Flex, Select, Switch, Text } from "@radix-ui/themes";
 import { Landmark, QrCode } from "lucide-react";
 import { FormField } from "@/components/ui/form-field";
+import { BankLogo } from "@/components/common/bank-logo";
+import { BANKS, findBank } from "@/lib/banks";
 import { useSettingsSection } from "../use-settings-section";
 import { Hint, SectionPage, SettingsCard } from "../settings-ui";
 import styles from "../settings.module.css";
@@ -41,11 +43,32 @@ export function PaymentSettings() {
               action={<Switch checked={p.bank.enabled} onCheckedChange={(enabled) => setBank({ enabled })} aria-label="เปิดโอนผ่านธนาคาร" />}
             >
               {p.bank.enabled && (
+                <>
+                {findBank(p.bank.bankName) && (
+                  <Flex align="center" gap="3" mb="3">
+                    <BankLogo name={p.bank.bankName} size={44} />
+                    <Text size="2" color="gray">ลูกค้าจะเห็นโลโก้นี้ในหน้าชำระเงิน</Text>
+                  </Flex>
+                )}
                 <div className={styles.grid3}>
-                  <FormField label="ธนาคาร" placeholder="เช่น กสิกรไทย" value={p.bank.bankName} onChange={(e) => setBank({ bankName: e.target.value })} />
+                  <div>
+                    <Text as="label" size="2" weight="medium" style={{ display: "block", marginBottom: 6 }}>ธนาคาร</Text>
+                    <Select.Root value={p.bank.bankName ? findBank(p.bank.bankName)?.name ?? p.bank.bankName : ""} onValueChange={(bankName) => setBank({ bankName })}>
+                      <Select.Trigger placeholder="เลือกธนาคาร" style={{ width: "100%" }} />
+                      <Select.Content position="popper">
+                        {p.bank.bankName && !findBank(p.bank.bankName) && <Select.Item value={p.bank.bankName}>{p.bank.bankName}</Select.Item>}
+                        {BANKS.map((b) => (
+                          <Select.Item key={b.key} value={b.name}>
+                            <Flex align="center" gap="2"><BankLogo name={b.name} size={20} />{b.name}</Flex>
+                          </Select.Item>
+                        ))}
+                      </Select.Content>
+                    </Select.Root>
+                  </div>
                   <FormField label="ชื่อบัญชี" value={p.bank.accountName} onChange={(e) => setBank({ accountName: e.target.value })} />
                   <FormField label="เลขบัญชี" inputMode="numeric" value={p.bank.accountNo} onChange={(e) => setBank({ accountNo: e.target.value })} />
                 </div>
+                </>
               )}
             </SettingsCard>
 

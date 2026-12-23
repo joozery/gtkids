@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
 import { uploadImage } from "@/lib/upload";
 import type { CustomerOrder } from "@/server/services/orders";
+import { BankLogo } from "@/components/common/bank-logo";
 import { Countdown } from "@/components/common/countdown";
 import styles from "./order.module.css";
 
@@ -84,8 +85,13 @@ export function PaymentPanel({
         ) : (
           <Flex direction="column" gap="2">
             <Text size="2">โอนเงินเข้าบัญชี</Text>
-            <Text size="2" color="gray">ธนาคาร: {payment.bankName}</Text>
-            <Text size="2" color="gray">ชื่อบัญชี: {payment.accountName}</Text>
+            <Flex align="center" gap="3">
+              <BankLogo name={payment.bankName} size={48} />
+              <Flex direction="column">
+                <Text size="3" weight="medium">{payment.bankName}</Text>
+                <Text size="2" color="gray">ชื่อบัญชี: {payment.accountName}</Text>
+              </Flex>
+            </Flex>
             <Flex align="center" gap="2">
               <Code size="4">{payment.accountNo}</Code>
               <Button

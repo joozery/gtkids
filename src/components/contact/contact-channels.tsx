@@ -1,33 +1,35 @@
-import { Card, Flex, Text } from "@radix-ui/themes";
+import { ArrowUpRight } from "lucide-react";
 import { socials } from "@/lib/site";
 import { SocialIcon } from "@/components/icons/social-icon";
 import styles from "./contact.module.css";
 
+const HINT = { line: "ตอบไวที่สุด แชทได้เลย", facebook: "ทักข้อความเพจ", tiktok: "ติดตามคลิปสินค้า" } as const;
+
 export function ContactChannels() {
   return (
-    <Flex direction="column" gap="3">
+    <ul className={styles.channels}>
       {socials.map((s) => {
-        const body = (
-          <Flex align="center" gap="3">
-            <SocialIcon id={s.id} tone="brand" size={28} />
-            <Flex direction="column">
-              <Text size="1" color="gray">{s.label}</Text>
-              <Text size="2" weight="medium">{s.handle}</Text>
-            </Flex>
-          </Flex>
+        const inner = (
+          <>
+            <span className={styles.chIcon}><SocialIcon id={s.id} tone="brand" size={30} /></span>
+            <span className={styles.chText}>
+              <small>{s.label}</small>
+              <b>{s.handle}</b>
+              <em>{HINT[s.id]}</em>
+            </span>
+            {s.href && <ArrowUpRight size={18} className={styles.chGo} aria-hidden />}
+          </>
         );
         return (
-          <Card key={s.id} asChild={Boolean(s.href)}>
+          <li key={s.id}>
             {s.href ? (
-              <a href={s.href} target="_blank" rel="noopener noreferrer" className={styles.channelLink}>
-                {body}
-              </a>
+              <a href={s.href} target="_blank" rel="noopener noreferrer" className={styles.channel}>{inner}</a>
             ) : (
-              body
+              <div className={styles.channel} data-static>{inner}</div>
             )}
-          </Card>
+          </li>
         );
       })}
-    </Flex>
+    </ul>
   );
 }

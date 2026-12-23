@@ -1,0 +1,129 @@
+/* หน้าคำสั่งซื้อของลูกค้า */
+.hero {
+  position: relative;
+  overflow: hidden;
+  padding: 22px 20px;
+  border-radius: 28px;
+  background: linear-gradient(120deg, #edf9ff, #aed9ef 75%);
+  color: var(--brand-900);
+}
+.hero::after {
+  content: "";
+  position: absolute;
+  top: -70px;
+  right: -50px;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.35);
+  pointer-events: none;
+}
+.heroRow {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.eyebrow { font-size: 12px; opacity: 0.75; }
+.orderNo { margin: 2px 0; font-size: 26px; font-weight: 700; line-height: 1.15; letter-spacing: 0.01em; }
+.when { font-size: 13px; opacity: 0.75; }
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 6px 16px rgb(22 53 122 / 0.12);
+}
+.pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.pill[data-tone="wait"] { color: var(--amber-11); }
+.pill[data-tone="ok"] { color: var(--green-11); }
+.pill[data-tone="bad"] { color: var(--red-11); }
+.pill[data-tone="info"] { color: var(--brand-800); }
+.notice {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.75);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.layout { display: grid; gap: 16px; margin-top: 16px; }
+@media (min-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr) 360px; align-items: start; }
+  .hero { padding: 28px 36px; }
+  .orderNo { font-size: 32px; }
+}
+.col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+@media (min-width: 900px) { .side { position: sticky; top: 90px; } }
+
+.card {
+  padding: 18px;
+  border: 1px solid var(--gray-a4);
+  border-radius: 22px;
+  background: #fff;
+}
+.card h2 { margin: 0 0 14px; font-size: 16px; font-weight: 700; color: var(--brand-900); }
+.payCard {
+  padding: 18px;
+  border: 2px solid var(--brand-800);
+  border-radius: 22px;
+  background: linear-gradient(#fff, var(--brand-50));
+}
+.payCard > * {
+  --card-background-color: transparent;
+  --card-border-width: 0px;
+  box-shadow: none;
+  background: transparent;
+}
+.payCard > *::before,
+.payCard > *::after { display: none; }
+.stepWrap { padding-top: 4px; }
+
+/* รายการสินค้า */
+.items { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.item { display: flex; align-items: center; gap: 12px; }
+.thumb {
+  position: relative;
+  flex-shrink: 0;
+  width: 60px;
+  height: 60px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--brand-50);
+}
+.thumb img { object-fit: contain; }
+.qty {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--brand-900);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.itemInfo { min-width: 0; flex: 1; font-size: 14px; }
+.itemInfo b { display: block; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.itemInfo small { color: var(--gray-11); font-size: 12px; }
+.sum { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--gray-a6); display: grid; gap: 8px; font-size: 14px; }
+.sum div { display: flex; justify-content: space-between; color: var(--gray-11); }
+.sum .total { align-items: baseline; color: var(--brand-900); font-weight: 700; }
+.sum .total b { font-size: 26px; }
+.addr { font-size: 14px; line-height: 1.6; color: var(--gray-11); }
+.addr b { color: var(--gray-12); }
+.remark { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--red-a3); color: var(--red-11); font-size: 13px; }

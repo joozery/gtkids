@@ -12,6 +12,7 @@ import {
 } from "../services/orders";
 import { newKey, presignUpload } from "../services/storage";
 import { promptpayQrSvg } from "../services/promptpay";
+import { pushLine } from "../services/line";
 
 export const publicRoutes = new Hono();
 
@@ -150,4 +151,31 @@ publicRoutes.post("/track", async (c) => {
     history: doc.history.map((h) => ({ status: h.status, at: h.at.toISOString(), note: h.note })),
     createdAt: doc.createdAt.toISOString(),
   });
+});
+
+/** ฟอร์มติดต่อร้าน → ส่งเข้า LINE ของร้าน (กันสแปมแบบเบา: honeypot + จำกัดความถี่ต่อ IP) */
+const contactHits = new Map<string, number[]>();
+publicRoutes.post("/contact", async (c) => {
+  const body = parse(
+    z.object({
+      name: z.string().trim().min(1, "กรุณากรอกชื่อ").max(80),
+      phone: phoneSchema,
+      message: z.string().trim().min(2, "กรุณาพิมพ์ข้อความ").max(1000),
+      website: z.string().max(200).optional(), // honeypot: คนจริงไม่เห็น/ไม่กรอก
+    }),
+    await c.req.json(),
+  );
+  if (body.website) return c.json({ ok: true }); // บอทเข้าใจว่าส่งสำเร็จ แต่ไม่ส่งจริง
+
+  const ip = c.req.header("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const now = Date.now();
+  const hits = (contactHits.get(ip) ?? []).filter((t) => now - t < 10 * 60_000);
+  if (hits.length >= 3) throw new ApiError(429, "too_many", "ส่งข้อความบ่อยเกินไป กรุณารอสักครู่ หรือทักทาง LINE");
+  hits.push(now);
+  contactHits.set(ip, hits);
+  if (contactHits.size > 500) for (const [k, v] of contactHits) if (v.every((t) => now - t > 10 * 60_000)) contactHits.delete(k);
+
+  const res = await pushLine(`📩 ข้อความจากหน้าติดต่อเรา\nชื่อ: ${body.name}\nเบอร์: ${body.phone}\n\n${body.message}`);
+  if (!res.ok) throw new ApiError(503, "send_failed", "ส่งข้อความไม่สำเร็จ กรุณาทักร้านทาง LINE แทน");
+  return c.json({ ok: true });
 });

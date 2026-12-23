@@ -5,17 +5,29 @@ import NextLink from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import useSWR from "swr";
-import { Badge, Button, Callout, Card, Flex, Grid, Heading, Separator, Text } from "@radix-ui/themes";
+import { Button, Callout, Text } from "@radix-ui/themes";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { swrFetcher } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
 import { saveMyOrder } from "@/lib/my-orders";
-import { orderStatusColor, orderStatusLabel } from "@/lib/types";
+import { orderStatusLabel, type OrderStatus } from "@/lib/types";
 import type { CustomerOrder } from "@/server/services/orders";
-import { StatusTimeline } from "./status-timeline";
+import { TrackStepper } from "./track-stepper";
 import { TrackingInfo } from "./tracking-info";
 import { PaymentPanel, type PaymentInfo } from "./payment-panel";
-import styles from "./order.module.css";
+import styles from "./order-page.module.css";
+
+const TONE: Record<OrderStatus, "wait" | "ok" | "bad" | "info"> = {
+  pending_payment: "wait", payment_review: "info", paid: "ok", packing: "info", shipped: "info", delivered: "ok", cancelled: "bad", expired: "bad",
+};
+const HEADLINE: Partial<Record<OrderStatus, string>> = {
+  pending_payment: "กรุณาชำระเงินและแนบสลิปภายในเวลาที่กำหนด",
+  payment_review: "ได้รับสลิปแล้ว ร้านกำลังตรวจสอบการชำระเงิน",
+  paid: "ชำระเงินเรียบร้อย ร้านกำลังเตรียมสินค้า",
+  packing: "ร้านกำลังแพ็คสินค้าให้คุณ",
+  shipped: "สินค้าส่งออกแล้ว ติดตามพัสดุได้ด้านล่าง",
+  delivered: "จัดส่งสำเร็จ ขอบคุณที่อุดหนุนนะคะ 💙",
+};
 
 type Res = { order: CustomerOrder; payment?: PaymentInfo };
 
@@ -47,78 +59,89 @@ export function OrderView({ orderNo }: { orderNo: string }) {
   const { order, payment } = data;
   const fmt = (iso: string) => new Date(iso).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" });
 
+  const isNew = order.status === "pending_payment" && order.history.length === 1;
+  const headline = isNew ? "สั่งซื้อสำเร็จ! บันทึกลิงก์หน้านี้ไว้เพื่อติดตามคำสั่งซื้อ" : HEADLINE[order.status];
+  const note = order.history.at(-1)?.note;
+
   return (
-    <Grid columns={{ initial: "1", md: "1fr 340px" }} gap="5" align="start">
-      <Flex direction="column" gap="4">
-        <Card size="3">
-          <Flex justify="between" align="start" gap="3" wrap="wrap">
-            <Flex direction="column" gap="1">
-              <Text size="1" color="gray">เลขคำสั่งซื้อ</Text>
-              <Heading size="6" className="brand-text">{order.orderNo}</Heading>
-              <Text size="1" color="gray">สั่งเมื่อ {fmt(order.createdAt)}</Text>
-            </Flex>
-            <Badge size="2" color={orderStatusColor[order.status]}>{orderStatusLabel[order.status]}</Badge>
-          </Flex>
-          {order.status === "pending_payment" && order.history.length === 1 && (
-            <Callout.Root color="green" size="1" mt="4">
-              <Callout.Icon><CheckCircle2 size={16} /></Callout.Icon>
-              <Callout.Text>สั่งซื้อสำเร็จ! กรุณาชำระเงินและแนบสลิปภายในเวลาที่กำหนด — บันทึกลิงก์หน้านี้ไว้เพื่อติดตามคำสั่งซื้อ</Callout.Text>
-            </Callout.Root>
-          )}
-        </Card>
-
-        {payment && (order.status === "pending_payment" || order.status === "payment_review") && (
-          <PaymentPanel order={order} payment={payment} token={token} onChange={() => mutate()} />
+    <>
+      <header className={styles.hero}>
+        <div className={styles.heroRow}>
+          <div>
+            <div className={styles.eyebrow}>เลขคำสั่งซื้อ</div>
+            <h1 className={styles.orderNo}>{order.orderNo}</h1>
+            <div className={styles.when}>สั่งเมื่อ {fmt(order.createdAt)}</div>
+          </div>
+          <span className={styles.pill} data-tone={TONE[order.status]}>{orderStatusLabel[order.status]}</span>
+        </div>
+        {headline && (
+          <p className={styles.notice}>
+            {isNew && <CheckCircle2 size={18} aria-hidden style={{ flexShrink: 0, color: "var(--green-11)" }} />}
+            <span>{headline}</span>
+          </p>
         )}
+      </header>
 
-        {order.shipping && <TrackingInfo shipping={order.shipping} />}
-
-        <Card size="3">
-          <Heading as="h2" size="4" mb="4">สถานะคำสั่งซื้อ</Heading>
-          <StatusTimeline status={order.status} history={order.history} />
-          {order.history.at(-1)?.note && order.status === "pending_payment" && order.history.length > 1 && (
-            <Text as="p" size="2" color="red" mt="3">หมายเหตุจากร้าน: {order.history.at(-1)!.note}</Text>
+      <div className={styles.layout}>
+        <div className={styles.col}>
+          {payment && (order.status === "pending_payment" || order.status === "payment_review") && (
+            <div className={styles.payCard}>
+              <PaymentPanel order={order} payment={payment} token={token} onChange={() => mutate()} />
+            </div>
           )}
-        </Card>
-      </Flex>
 
-      <Flex direction="column" gap="4">
-        <Card>
-          <Flex direction="column" gap="3">
-            {order.items.map((i) => (
-              <Flex key={i.sku} gap="3" align="center">
-                <div className={styles.thumb}>{i.image && <Image src={i.image} alt="" fill sizes="56px" />}</div>
-                <Flex direction="column" flexGrow="1" minWidth="0">
-                  <Text size="2" truncate>{i.name}</Text>
-                  <Text size="1" color="gray">
-                    {i.color}{i.pattern ? ` · ${i.pattern}` : ""} · {i.size} × {i.qty}
-                  </Text>
-                </Flex>
-                <Text size="2">{formatPrice(i.price * i.qty)}</Text>
-              </Flex>
-            ))}
-            <Separator size="4" />
-            <Flex justify="between"><Text size="2" color="gray">ยอดรวมสินค้า</Text><Text size="2">{formatPrice(order.subtotal)}</Text></Flex>
-            <Flex justify="between"><Text size="2" color="gray">ค่าจัดส่ง</Text><Text size="2">{order.shippingFee ? formatPrice(order.shippingFee) : "ฟรี"}</Text></Flex>
-            <Flex justify="between" align="baseline">
-              <Text size="3" weight="medium">ยอดสุทธิ</Text>
-              <Text size="5" weight="bold" className="brand-text">{formatPrice(order.total)}</Text>
-            </Flex>
-          </Flex>
-        </Card>
-        <Card>
-          <Flex direction="column" gap="1">
-            <Text size="2" weight="medium">จัดส่งถึง</Text>
-            <Text size="2">{order.customer.name} · {order.customer.phone}</Text>
-            <Text size="2" color="gray">
+          {order.shipping && <TrackingInfo shipping={order.shipping} />}
+
+          <section className={styles.card}>
+            <h2>สถานะคำสั่งซื้อ</h2>
+            <div className={styles.stepWrap}>
+              <TrackStepper status={order.status} history={order.history} />
+            </div>
+            {note && order.status === "pending_payment" && order.history.length > 1 && (
+              <p className={styles.remark}>หมายเหตุจากร้าน: {note}</p>
+            )}
+          </section>
+        </div>
+
+        <aside className={`${styles.col} ${styles.side}`}>
+          <section className={styles.card}>
+            <h2>รายการสินค้า</h2>
+            <ul className={styles.items}>
+              {order.items.map((i) => (
+                <li key={i.sku} className={styles.item}>
+                  <div className={styles.thumb}>
+                    {i.image && <Image src={i.image} alt="" fill sizes="60px" />}
+                    <span className={styles.qty}>×{i.qty}</span>
+                  </div>
+                  <div className={styles.itemInfo}>
+                    <b>{i.name}</b>
+                    <small>{i.color}{i.pattern ? ` · ${i.pattern}` : ""} · ไซส์ {i.size}</small>
+                  </div>
+                  <Text size="2" weight="medium">{formatPrice(i.price * i.qty)}</Text>
+                </li>
+              ))}
+            </ul>
+            <div className={styles.sum}>
+              <div><span>ยอดรวมสินค้า</span><span>{formatPrice(order.subtotal)}</span></div>
+              <div><span>ค่าจัดส่ง</span><span>{order.shippingFee ? formatPrice(order.shippingFee) : "ฟรี"}</span></div>
+              <div className={styles.total}><span>ยอดสุทธิ</span><b>{formatPrice(order.total)}</b></div>
+            </div>
+          </section>
+
+          <section className={styles.card}>
+            <h2>จัดส่งถึง</h2>
+            <div className={styles.addr}>
+              <b>{order.customer.name}</b> · {order.customer.phone}
+              <br />
               {order.address.line1} ต.{order.address.subdistrict} อ.{order.address.district} จ.{order.address.province} {order.address.postcode}
-            </Text>
-          </Flex>
-        </Card>
-        <Button variant="soft" asChild>
-          <NextLink href="/products">เลือกซื้อสินค้าต่อ</NextLink>
-        </Button>
-      </Flex>
-    </Grid>
+            </div>
+          </section>
+
+          <Button variant="soft" size="3" asChild>
+            <NextLink href="/products">เลือกซื้อสินค้าต่อ</NextLink>
+          </Button>
+        </aside>
+      </div>
+    </>
   );
 }

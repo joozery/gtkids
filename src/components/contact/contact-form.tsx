@@ -2,11 +2,14 @@
 
 import { useState } from "react";
 import { Button, Callout, Flex, Grid } from "@radix-ui/themes";
-import { CheckCircle2 } from "lucide-react";
+import { AlertCircle, CheckCircle2, Send } from "lucide-react";
+import { api } from "@/lib/api";
 import { FormField, FormTextArea } from "@/components/ui/form-field";
 
 export function ContactForm() {
   const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
 
   if (sent) {
     return (
@@ -19,20 +22,37 @@ export function ContactForm() {
 
   return (
     <form
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
-        // TODO: ส่งข้อมูลไปยัง backend
-        setSent(true);
+        const f = new FormData(e.currentTarget);
+        setBusy(true);
+        setError(undefined);
+        try {
+          await api("/contact", { body: Object.fromEntries(f) });
+          setSent(true);
+        } catch (err) {
+          setError((err as Error).message);
+        } finally {
+          setBusy(false);
+        }
       }}
     >
       <Flex direction="column" gap="3">
         <Grid columns={{ initial: "1", sm: "2" }} gap="3">
-          <FormField label="ชื่อ" name="name" required placeholder="ชื่อของคุณ" autoComplete="name" />
+          <FormField label="ชื่อ" name="name" required maxLength={80} placeholder="ชื่อของคุณ" autoComplete="name" />
           <FormField label="เบอร์โทร" name="phone" type="tel" required placeholder="08x-xxx-xxxx" autoComplete="tel" />
         </Grid>
-        <FormTextArea label="ข้อความ" name="message" required rows={5} placeholder="สอบถามเรื่อง..." />
+        <FormTextArea label="ข้อความ" name="message" required rows={5} maxLength={1000} placeholder="สอบถามเรื่อง..." />
+        {/* honeypot: ซ่อนจากคนจริง */}
+        <input name="website" tabIndex={-1} autoComplete="off" aria-hidden style={{ position: "absolute", left: "-9999px", opacity: 0 }} />
+        {error && (
+          <Callout.Root color="red" size="1" role="alert">
+            <Callout.Icon><AlertCircle size={16} /></Callout.Icon>
+            <Callout.Text>{error}</Callout.Text>
+          </Callout.Root>
+        )}
         <Flex justify="end">
-          <Button type="submit" size="2">ส่งข้อความ</Button>
+          <Button type="submit" size="3" loading={busy}><Send size={16} /> ส่งข้อความ</Button>
         </Flex>
       </Flex>
     </form>
