@@ -18,6 +18,7 @@ import {
 } from "../services/affiliates";
 import { getSettings } from "../services/settings";
 import { commissionState } from "@/lib/affiliate";
+import { mountLiveOwnerRoutes } from "./live-owner";
 
 /** พอร์ทัลนายหน้า — /api/affiliate/* (คุกกี้ gt_aff แยกจากหลังบ้าน) */
 export const affiliateRoutes = new Hono<AffiliateEnv>();
@@ -130,3 +131,12 @@ affiliateRoutes.get("/products", requireAffiliate, async (c) => {
       .filter((p) => p.variants.length),
   });
 });
+
+/** ไลฟ์ขายของของนายหน้า — /api/affiliate/lives/* (ปักตะกร้าได้ ค่าคอมผูกกับรหัสนายหน้าเอง) */
+const affiliateLives = new Hono<AffiliateEnv>();
+affiliateLives.use("*", requireAffiliate);
+mountLiveOwnerRoutes(affiliateLives, (c) => {
+  const a = c.get("affiliate");
+  return { owner: { type: "affiliate", id: a._id, code: a.code, name: a.name }, hostName: a.name };
+});
+affiliateRoutes.route("/lives", affiliateLives);

@@ -12,6 +12,8 @@ import { settingsRoutes } from "./routes/admin/settings";
 import { chatRoutes } from "./routes/admin/chats";
 import { integrationRoutes } from "./routes/admin/integrations";
 import { affiliateAdminRoutes } from "./routes/admin/affiliates";
+import { liveAdminRoutes } from "./routes/admin/lives";
+import { livePublicRoutes } from "./routes/live";
 import { authLoginRoutes } from "./routes/auth";
 import { meRoutes } from "./routes/me";
 import { affiliateRoutes } from "./routes/affiliate";
@@ -32,6 +34,8 @@ const admin = new Hono<AdminEnv>()
   .use("/integrations/*", requireAdmin)
   .use("/affiliates/*", requireAdmin)
   .use("/affiliates", requireAdmin)
+  .use("/lives/*", requireAdmin)
+  .use("/lives", requireAdmin)
   .route("/dashboard", dashboardRoutes)
   .route("/orders", orderRoutes)
   .route("/products", productRoutes)
@@ -40,7 +44,8 @@ const admin = new Hono<AdminEnv>()
   .route("/settings", settingsRoutes)
   .route("/chats", chatRoutes)
   .route("/integrations", integrationRoutes)
-  .route("/affiliates", affiliateAdminRoutes);
+  .route("/affiliates", affiliateAdminRoutes)
+  .route("/lives", liveAdminRoutes);
 
 export const app = new Hono()
   .basePath("/api")
@@ -48,6 +53,7 @@ export const app = new Hono()
   .route("/uploads", uploadRoutes)
   .route("/webhooks", webhookRoutes)
   .route("/affiliate", affiliateRoutes)
+  .route("/lives", livePublicRoutes)
   .route("/auth", authLoginRoutes)
   .route("/me", meRoutes)
   .route("/admin", admin)

@@ -88,6 +88,15 @@ export const sectionSchemas = {
       windowDays: z.number().int("ต้องเป็นจำนวนเต็ม").min(1, "อย่างน้อย 1 วัน").max(90, "สูงสุด 90 วัน"),
     }),
   }),
+  live: z.object({
+    live: z.object({
+      enabled: z.boolean(),
+      affiliateAllowed: z.boolean(),
+      playbackBase: z.string().trim().max(300).refine((v) => v === "" || /^https:\/\/[^\s]+$/.test(v), "ต้องขึ้นต้นด้วย https://"),
+      whipBase: z.string().trim().max(300).refine((v) => v === "" || /^https:\/\/[^\s]+$/.test(v), "ต้องขึ้นต้นด้วย https://"),
+      ingestUrl: z.string().trim().max(300).refine((v) => v === "" || /^(rtmps?|srt|https):\/\/[^\s]+$/.test(v), "ต้องขึ้นต้นด้วย rtmp:// หรือ https://"),
+    }),
+  }),
   storefront: z.object({
     storefront: z.object({
       hero: z.object({

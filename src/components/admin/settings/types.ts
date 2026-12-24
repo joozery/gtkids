@@ -18,6 +18,7 @@ export type AdminSettings = {
   faq: FaqItem[];
   storefront: StorefrontSettings;
   affiliate: { enabled: boolean; applyOpen: boolean; mode: "percent" | "fixed"; percent: number; fixed: number; windowDays: number };
+  live: { enabled: boolean; affiliateAllowed: boolean; playbackBase: string; ingestUrl: string; whipBase: string };
   apiKey?: { preview: string; createdAt: string };
   status: { open: boolean; message: string };
 };
@@ -31,6 +32,7 @@ export const SECTION_KEYS = {
   faq: ["faq"],
   storefront: ["storefront"],
   affiliate: ["affiliate"],
+  live: ["live"],
 } as const satisfies Record<string, readonly (keyof AdminSettings)[]>;
 
 export type SettingsSection = keyof typeof SECTION_KEYS;

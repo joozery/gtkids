@@ -5,7 +5,7 @@ import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import { Badge, Button, Callout, Card, Container, Dialog, Flex, Heading, Text } from "@radix-ui/themes";
-import { AlertCircle, Check, ChevronDown, Handshake, LogOut, Package, Truck } from "lucide-react";
+import { AlertCircle, Check, ChevronDown, Handshake, LogOut, Package, Radio, Truck } from "lucide-react";
 import { api, swrFetcher } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
 import { orderStatusColor, orderStatusText, type OrderStatus, type PaymentMethod } from "@/lib/types";
@@ -222,12 +222,12 @@ function AffiliateCard({ customer, canApply, defaults, onChanged }: { customer: 
   const [error, setError] = useState<string>();
   const app = customer.application;
 
-  async function enter() {
+  async function enter(to = "/affiliate") {
     setEntering(true);
     setError(undefined);
     try {
       await api("/me/affiliate/enter", { body: {} });
-      router.push("/affiliate");
+      router.push(to);
     } catch (e) {
       setError((e as Error).message);
       setEntering(false);
@@ -255,7 +255,10 @@ function AffiliateCard({ customer, canApply, defaults, onChanged }: { customer: 
           {error && <Text size="2" color="red">{error}</Text>}
         </Flex>
         {customer.isAffiliate ? (
-          <Button onClick={enter} loading={entering}>เข้าหน้านายหน้า</Button>
+          <Flex gap="2" wrap="wrap">
+            <Button variant="soft" onClick={() => enter("/affiliate#live")} loading={entering}><Radio size={14} /> ไลฟ์ขายของ</Button>
+            <Button onClick={() => enter()} loading={entering}>เข้าหน้านายหน้า</Button>
+          </Flex>
         ) : app?.status === "pending" ? (
           <Badge color="amber" size="2">รอตรวจสอบ</Badge>
         ) : canApply ? (

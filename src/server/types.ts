@@ -133,6 +133,7 @@ export type SettingsDoc = {
   faq: FaqItem[];
   storefront: StorefrontSettings;
   affiliate: { enabled: boolean; applyOpen: boolean; mode: "percent" | "fixed"; percent: number; fixed: number; windowDays: number };
+  live: { enabled: boolean; affiliateAllowed: boolean; playbackBase: string; ingestUrl: string; whipBase: string };
   apiKey?: { hash: string; preview: string; createdAt: Date };
   updatedAt: Date;
 };
@@ -214,6 +215,29 @@ export type AffiliatePayoutDoc = {
   note?: string;
   by: string;
   at: Date;
+};
+
+/** ห้องไลฟ์ขายของ — เจ้าของคือแอดมิน (ร้าน) หรือนายหน้า (ลิงก์/ค่าคอมของเขาผูกกับห้องนี้) */
+export type LiveDoc = {
+  _id: string;
+  title: string;
+  description: string;
+  ownerType: "admin" | "affiliate";
+  affiliateId?: string;
+  /** รหัสนายหน้า ณ ตอนสร้างห้อง — ผู้ชมที่เข้าห้องจะถูกนับให้นายหน้าคนนี้ */
+  refCode?: string;
+  hostName: string;
+  status: "idle" | "live" | "ended";
+  streamKey: string;
+  /** ลิงก์ไลฟ์ภายนอก (YouTube / Facebook / .m3u8) — ว่าง = ใช้ media server ของร้าน */
+  sourceUrl: string;
+  /** ตะกร้าที่ปักไว้ให้ผู้ชม */
+  basket: { sku: string; qty: number }[];
+  featuredSku?: string;
+  createdAt: Date;
+  updatedAt: Date;
+  startedAt?: Date;
+  endedAt?: Date;
 };
 
 export type SessionDoc = { _id: string; userId: string; expiresAt: Date; createdAt: Date };

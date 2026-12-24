@@ -9,6 +9,7 @@ import { MobileMenu } from "./mobile-menu";
 import { SearchDialog } from "./search-dialog";
 import { CartButton } from "./cart-button";
 import { AccountButton } from "./account-button";
+import { LiveNavLink } from "./live-nav-link";
 import styles from "./header.module.css";
 
 // Server component: หมวดหมู่มาจาก cache — มีแค่เมนู/ค้นหา/ตะกร้าที่เป็น client
@@ -32,6 +33,7 @@ export async function SiteHeader() {
           </Box>
 
           <Flex align="center" gap="4">
+            <LiveNavLink />
             <SearchDialog />
             <IconButton asChild variant="ghost" color="gray" highContrast aria-label="ติดตามพัสดุ">
               <NextLink href="/track">

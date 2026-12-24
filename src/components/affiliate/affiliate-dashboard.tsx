@@ -5,13 +5,14 @@ import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import Image from "next/image";
 import { Badge, Button, Callout, Flex, Select, Text, TextField } from "@radix-ui/themes";
-import { AlertCircle, Check, Clock, Copy, LogOut, Receipt, TrendingUp, Wallet } from "lucide-react";
+import { AlertCircle, Check, Clock, Copy, LogOut, Radio, Receipt, TrendingUp, Wallet } from "lucide-react";
 import { api, swrFetcher, ApiClientError } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
 import { commissionColor, commissionLabel, rateText, type AffiliateRate, type CommissionState } from "@/lib/affiliate";
 import { BankLogo } from "@/components/common/bank-logo";
 import { BANKS, findBank } from "@/lib/banks";
 import { LinkBuilder } from "./link-builder";
+import { LiveStudio } from "@/components/live/live-studio";
 import { useProviders } from "@/components/auth/oauth-buttons";
 import styles from "./portal.module.css";
 
@@ -100,6 +101,12 @@ export function AffiliateDashboard() {
 
             <div className={styles.cols}>
               <div className={styles.colMain}>
+                <div className={styles.card} id="live" style={{ scrollMarginTop: 16 }}>
+                  <h2><Radio size={18} /> ไลฟ์ขายของ</h2>
+                  <p>ผู้ชมที่เข้าห้องไลฟ์ของคุณแล้วสั่งซื้อ จะนับเป็นค่าคอมของคุณอัตโนมัติ</p>
+                  <LiveStudio base="/affiliate/lives" />
+                </div>
+
                 <LinkBuilder code={d.affiliate.code} />
 
                 <div className={styles.card}>

@@ -18,6 +18,7 @@ import type {
   OAuthStateDoc,
   AffiliatePayoutDoc,
   VariantDoc,
+  LiveDoc,
 } from "./types";
 
 /** MongoClient เดียวต่อ process — เก็บที่ globalThis กัน hot-reload เปิด connection ซ้ำ */
@@ -74,6 +75,7 @@ export async function cols() {
     affiliatePayouts: db.collection<AffiliatePayoutDoc>("affiliate_payouts"),
     customers: db.collection<CustomerDoc>("customers"),
     oauthStates: db.collection<OAuthStateDoc>("oauth_states"),
+    lives: db.collection<LiveDoc>("lives"),
   };
 }
 
@@ -100,6 +102,8 @@ async function ensureIndexes(db: Db) {
     db.collection("oauth_states").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     db.collection("orders").createIndex({ customerId: 1, createdAt: -1 }, { sparse: true }),
     db.collection("affiliate_payouts").createIndex({ affiliateId: 1, at: -1 }),
+    db.collection("lives").createIndex({ status: 1, startedAt: -1 }),
+    db.collection("lives").createIndex({ affiliateId: 1, createdAt: -1 }, { sparse: true }),
     db.collection("orders").createIndex({ "affiliate.id": 1, createdAt: -1 }, { sparse: true }),
     db.collection("chat_conversations").createIndex({ "lastMessage.at": -1, _id: -1 }),
     db.collection("chat_messages").createIndex({ conversationId: 1, at: -1, _id: -1 }),

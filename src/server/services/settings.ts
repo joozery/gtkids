@@ -58,6 +58,7 @@ export const defaultSettings: Omit<SettingsDoc, "updatedAt"> = {
   },
   storefront: defaultStorefront,
   affiliate: { enabled: false, applyOpen: true, mode: "percent", percent: 5, fixed: 0, windowDays: 7 },
+  live: { enabled: false, affiliateAllowed: true, playbackBase: "", ingestUrl: "", whipBase: "" },
   faq: [
     { q: "สั่งซื้ออย่างไร?", a: "เลือกสินค้า สี และไซส์ที่ต้องการ กดเพิ่มลงตะกร้า แล้วกรอกที่อยู่จัดส่งและเลือกวิธีชำระเงินในหน้าสั่งซื้อ" },
     { q: "ชำระเงินได้ช่องทางไหนบ้าง?", a: "ชำระผ่านพร้อมเพย์ (สแกน QR) หรือโอนเข้าบัญชีธนาคาร แล้วแนบสลิปในหน้าคำสั่งซื้อ" },
@@ -78,6 +79,7 @@ export async function getSettings(fresh = false): Promise<SettingsDoc> {
   value.payment = { ...defaultSettings.payment, ...doc?.payment, cod: { ...defaultSettings.payment.cod, ...doc?.payment?.cod } };
   value.storefront = { ...defaultStorefront, ...doc?.storefront };
   value.affiliate = { ...defaultSettings.affiliate, ...doc?.affiliate };
+  value.live = { ...defaultSettings.live, ...doc?.live };
   cache = { at: Date.now(), value };
   return value;
 }
