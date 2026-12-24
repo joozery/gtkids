@@ -256,7 +256,7 @@ function AffiliateCard({ customer, canApply, defaults, onChanged }: { customer: 
         </Flex>
         {customer.isAffiliate ? (
           <Flex gap="2" wrap="wrap">
-            <Button variant="soft" onClick={() => enter("/affiliate#live")} loading={entering}><Radio size={14} /> ไลฟ์ขายของ</Button>
+            <Button variant="soft" onClick={() => enter("/affiliate/live")} loading={entering}><Radio size={14} /> ไลฟ์ขายของ</Button>
             <Button onClick={() => enter()} loading={entering}>เข้าหน้านายหน้า</Button>
           </Flex>
         ) : app?.status === "pending" ? (

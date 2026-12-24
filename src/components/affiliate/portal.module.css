@@ -596,3 +596,40 @@
     font-size: 16px;
   }
 }
+
+/* ทางลัดในหน้าภาพรวม */
+.quick {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+}
+.qcard {
+  display: grid;
+  gap: 2px;
+  padding: 16px;
+  border-radius: var(--radius-4);
+  background: #fff;
+  border: 1px solid var(--gray-a5);
+  color: inherit;
+  text-decoration: none;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.qcard:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 8%);
+}
+.qcard svg {
+  margin-bottom: 6px;
+}
+.qcard[data-tone="red"] svg {
+  color: #e5484d;
+}
+.qcard[data-tone="blue"] svg {
+  color: #3e63dd;
+}
+.qcard[data-tone="green"] svg {
+  color: #30a46c;
+}
+.qcard small {
+  color: var(--gray-11);
+}
